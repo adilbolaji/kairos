@@ -8,8 +8,8 @@
 plan: every card inside the app's safe zones, vertical cards centred, no card on the head while
 it is up (face.json, moved by the zooms or the split window), captions inside the safe zone and
 never held long past their words, no stretch with nothing changing on screen, not more text cards
-than picture cards, text cards' text at least 34 px.
-render: on the rendered mp4 (4 samples a second), where the card's drawn pixels are: on the face
+than picture cards, text cards' text at least 34 px, a music bed when the style runs one.
+render: the planned music bed is in the render's audio, not silent. On the rendered mp4 (4 samples a second), where the card's drawn pixels are: on the face
 (YuNet, face.py), off centre, or not moving. On cut.mp4's audio: silences inside the speech, and
 kept spans too short to read as anything but a glitch. Caption words that differ from what the
 cut's own transcript heard are listed for a person to look at. Then quality.py: every frame
@@ -33,7 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-from plan import GAP_S, QUIET_HOLD_S, card_gaps, INK_MIN_W, OVERLAY_EDGE, OVERLAY_TOP, RAIL_TOP, READ_XH, SAFE, capture_xh, explain_ink, clean, cut_lines, cut_points, head_during, overlay_led, small_lines, sticker_crop  # noqa: E402
+from plan import GAP_S, MIN_SHOW_S, QUIET_HOLD_S, card_gaps, INK_MIN_W, OVERLAY_EDGE, READ_XH, SAFE, capture_xh, explain_ink, clean, cut_lines, cut_points, head_during, overlay_led, small_lines, sticker_crop, words_only  # noqa: E402
 
 CENTRE_PLAN = 1.5      # % of the width a vertical card's box centre may sit off 50
 CENTRE_INK = 2.0       # % of the width a card's drawn content may sit off centre
@@ -84,14 +84,15 @@ def zoom_state(t, zooms):
     for i, z in enumerate(zs):
         nxt = zs[i + 1]["start"] if i + 1 < len(zs) else float("inf")
         push = z.get("kind") == "push" and z.get("ease_s", 0) > 0
-        tail = 0 if push else min(PUNCH_S, max(0, nxt - z["end"]))
+        travel = z.get("travel_s") or PUNCH_S
+        tail = 0 if push else min(travel, max(0, nxt - z["end"]))
         if not z["start"] <= t < z["end"] + tail:
             continue
         if push:
             e = min(max(PUSH_MIN_S, z["ease_s"]), (z["end"] - z["start"]) / 2)
             p = sine((t - z["start"]) / e) if t < z["start"] + e else sine((z["end"] - t) / e) if t > z["end"] - e else 1
         else:
-            p = out2(min(1, (t - z["start"]) / PUNCH_S)) if t < z["end"] else 1 - out2(min(1, (t - z["end"]) / PUNCH_S))
+            p = out2(min(1, (t - z["start"]) / travel)) if t < z["end"] else 1 - out2(min(1, (t - z["end"]) / travel))
         return z["scale"] ** max(0.0, min(1.0, p)), tuple(z.get("origin") or ZOOM_ORIGIN)
     return 1.0, ZOOM_ORIGIN
 
@@ -121,6 +122,18 @@ def footage_affine(t, plan, W, H):
     return [[s, 0, ox * (1 - s) + px / 100 * W], [0, s, oy * (1 - s)]]
 
 
+def board_frame(t, lay):
+    """The speaker's (zoom, side) at t from the board layout's face keyframes (Board.tsx keyed; smoothstep for its ease)."""
+    z, sd = lay["face"][0][1], lay["face"][0][2]
+    for at, kz, ks, d in lay["face"]:
+        if t < at:
+            break
+        u = min(1.0, max(0.0, (t - at) / max(0.01, d)))
+        p = u * u * (3 - 2 * u)
+        z, sd = z + (kz - z) * p, sd + (ks - sd) * p
+    return z, sd
+
+
 def on_screen(box, t, plan):
     """A head box on cut.mp4 (percent) -> where it is drawn on the output while a card is up:
     grown by the zoom (and moved by a pan), and in split moved into the speaker's window under the seam."""
@@ -130,6 +143,12 @@ def on_screen(box, t, plan):
     if lay.get("mode") == "letterbox":   # the cut sits unmoved in the band
         _, by, _, bh = lay["band"]
         return [x, by + y * bh / 100, w, h * bh / 100]
+    if lay.get("mode") == "board":   # Board.tsx faceRect: zoomed about the top edge, the head moved left or right
+        z, sd = board_frame(t, lay)
+        slack = 100 * (1 - 1 / z)
+        c0 = min(slack, max(0, lay.get("head_x", 50) - 50 / z))
+        start = c0 + (0 - c0) * sd if sd >= 0 else c0 + (slack - c0) * -sd
+        return [(x - start) * z, y * z, w * z, h * z]
     if not lay:
         ox, oy = zoom_state(t, plan["zooms"])[1]
         px, pk = pan_at(t, plan.get("pans"))
@@ -188,7 +207,7 @@ def check_plan(plan, face=None, cuts=(), static_s=STATIC_S, visuals=None, brand=
         name = f"'{c['trigger_word']}' {c.get('src') or c['anim']['type']}"
         x, y, w, h = c["box"]
         word = re.sub(r"[^\w'-]+", "", c["trigger_word"]).lower()
-        if c.get("layout") == "scene" and beats is not None and not any(
+        if c.get("layout") == "scene" and beats is not None and c.get("scene_by") != "creator" and not any(
                 b.get("layout") in ("scene", "split") and re.sub(r"[^\w'-]+", "", b.get("word") or "").lower() == word for b in beats):
             out.append(finding("FAIL", c["start"], f"{name} is a full-frame scene nobody asked for: the speaker leaves the frame",
                                "make it an overlay: plan again with no \"layout\": \"scene\" on that beat (a scene only when "
@@ -210,10 +229,32 @@ def check_plan(plan, face=None, cuts=(), static_s=STATIC_S, visuals=None, brand=
                                "headline, not what is said", "give the beat a mark whose \"find\" is the page's words for what "
                                "the speaker says (visuals.json), capture again; or move the card past the hook"))
         xh = aspect == "9:16" and c.get("src") and c.get("layout") != "scene" and capture_xh(c, aspect)
-        if xh and xh < READ_XH:
+        pictures = plan.get("card_kinds") and "text" not in plan["card_kinds"]   # a card edit: real pictures only
+        if pictures and c.get("anim") and words_only(c["anim"].get("type"), c["anim"].get("props")):
+            out.append(finding("FAIL", c["start"], f"{name} shows only lines of words: a text card, and this style shows "
+                               "only screenshots, logos, photos and animations",
+                               "in visuals.json give the beat, in this order: the user's added image, a capture, a logo, a "
+                               "motion clip (motion.py), or a visual template (likes, progress, curve, side_by_side with "
+                               "real frames); nothing visual fits: delete the beat. Then plan.py again"))
+        if pictures and c.get("format") == "sticker" and c.get("xh"):
+            out.append(finding("FAIL", c["start"], f"{name} is a sentence set alone on white: a text card, and this style "
+                               "shows only screenshots, logos, photos and animations",
+                               "give the beat \"format\": \"shot\" (capture.mjs frames the real page round its mark), "
+                               "or a logo or an animation, then capture.mjs and plan.py again"))
+        elif pictures and xh and xh < READ_XH:
+            out.append(finding("WARN", c["start"], f"{name} screenshot text renders at {xh:.0f} px x-height: it reads "
+                               "as a picture of the page, the push-in carries its mark",
+                               "frame it tighter round the named thing (a \"clip\" or the find mark's line) if the words must read"))
+        elif xh and xh < READ_XH:
             out.append(finding("FAIL", c["start"], f"{name} capture text renders at {xh:.0f} px x-height, under {READ_XH}: "
                                "unreadable on a phone", "plan again (plan.py cuts it to the evidence as a sticker), or give "
                                "the beat a \"crop\" round the evidence lines, or \"layout\": \"scene\""))
+        if c.get("layout") != "scene" and not spread(c):   # a scene or a logo cluster: the renderer keeps it inside
+            cl = OVERLAY_EDGE if aspect == "9:16" and overlay_led(c) else l   # plan.free_regions: beside the head
+            if x < cl - 0.05 or y < top - 0.05 or x + w > 100 - r + 0.05 or y + h > 100 - bottom + 0.05:
+                out.append(finding("FAIL", c["start"], f"{name} card {[round(v, 1) for v in c['box']]} reaches under the app's UI "
+                                   f"(safe: {l}% sides, {top}% top, {bottom}% bottom)",
+                                   "drop its box in visuals.json/images.json (plan.py fits it), then plan again"))
         if c.get("layer") == "behind":
             # behind the speaker: the cutout covers the card where it meets him, so it may reach the head,
             # but only once matte.py has cut him out for this card's time
@@ -235,15 +276,6 @@ def check_plan(plan, face=None, cuts=(), static_s=STATIC_S, visuals=None, brand=
                                    f"{bx:.0f}-{bx + bw:.0f}%" if bw else "") + "): small and lopsided on a phone", PLAN_FIX))
         if c.get("layout") == "scene" or spread(c):
             continue    # a full-frame cut-away, or logos laid round the head: the renderer keeps them clear
-        cl, ct, cr = l, top, r
-        if aspect == "9:16" and overlay_led(c):     # plan.free_regions' allowances
-            cl, ct = OVERLAY_EDGE, OVERLAY_TOP
-            if y + h <= RAIL_TOP:
-                cr = OVERLAY_EDGE
-        if x < cl - 0.05 or y < ct - 0.05 or x + w > 100 - cr + 0.05 or y + h > 100 - bottom + 0.05:
-            out.append(finding("FAIL", c["start"], f"{name} card {[round(v, 1) for v in c['box']]} reaches under the app's UI "
-                               f"(safe: {l}% sides, {top}% top, {bottom}% bottom)",
-                               "drop its box in visuals.json/images.json (plan.py fits it), then plan again"))
         if aspect == "9:16" and c.get("lane") != "logo" and not spread(c) and abs(x + w / 2 - 50) > CENTRE_PLAN:
             out.append(finding("FAIL", c["start"], f"{name} card centre at {x + w / 2:.1f}% of the width, not 50",
                                "drop its box x in visuals.json/images.json so plan.py centres it"))
@@ -260,6 +292,9 @@ def check_plan(plan, face=None, cuts=(), static_s=STATIC_S, visuals=None, brand=
         if v is not None and not top <= v <= 100 - bottom:
             out.append(finding("FAIL", None, f"{what} at {v}% down, under the app's UI ({top}-{100 - bottom}% is clear)",
                                "set captions.y_pct in style.json inside that band, then plan again"))
+    if aspect == "9:16" and (cap.get("width_pct") or 86) > 100 - 2 * r + 0.05 and (plan.get("layout") or {}).get("mode") != "letterbox":
+        out.append(finding("FAIL", None, f"captions {cap.get('width_pct') or 86}% wide reach past the safe zone's sides "
+                           f"({r}% each side)", "plan again (plan.py narrows them)"))
     for ch in plan["captions"]["chunks"]:
         ws = ch["words"] or [{"end": ch["end"]}]
         dur, tail = ch["end"] - ch["start"], ch["end"] - ws[-1]["end"]
@@ -271,18 +306,34 @@ def check_plan(plan, face=None, cuts=(), static_s=STATIC_S, visuals=None, brand=
                                "plan again with the current plan.py (it caps the tail at 0.3 s)"))
     # Stretches with nothing changing: no card up, no zoom starting or ending, no jump cut.
     dur = plan["durationInFrames"] / plan["fps"]
+    shown, lay = list(cards), plan.get("layout") or {}
+    if lay.get("mode") == "board":   # the canvas and the centred questions are visuals too; each reframe moves the camera
+        shown += [{"start": a, "end": b} for a, b in lay["views"]] + [{"start": q["start"], "end": q["end"]} for q in lay["questions"]]
+        cuts = list(cuts) + [k[0] for k in lay["face"]]
     marks = sorted([0.0, dur] + [z[k] for z in plan["zooms"] for k in ("start", "end")] + list(cuts)
-                   + [c[k] for c in cards for k in ("start", "end")])
+                   + [c[k] for c in shown for k in ("start", "end")])
     # an audio clip's cover moves throughout; a letterbox holds still on purpose
     for a, b in zip(marks, marks[1:]) if not plan.get("cover") and (plan.get("layout") or {}).get("mode") != "letterbox" else ():
-        if b - a > static_s and not any(c["start"] <= a and c["end"] >= b for c in cards):
+        if b - a > static_s and not any(c["start"] <= a and c["end"] >= b for c in shown):
             out.append(finding("WARN", a, f"static for {b - a:.1f} s ({a:.1f}-{b:.1f} s): no card, zoom or cut",
                                "add a visual beat or a zoom in that stretch"))
     # pacing (SKILL.md step 3): a stretch with no card longer than the plan's card_gap_s is fine only when nothing
     # in it is named and the frame still changes (a zoom or a cut) at least every QUIET_HOLD_S
     gap_s = plan.get("card_gap_s") or GAP_S
     moves = sorted([z[k] for z in plan["zooms"] for k in ("start", "end")] + list(cuts))
-    for a, b in card_gaps(cards, dur):
+    titles = [{"start": x["start"], "end": x["end"]} for x in plan.get("texts") or [] if x.get("kind") == "title"]
+    for a, b in card_gaps(shown + titles, dur) if plan.get("card_rate") else ():
+        if b - a > gap_s + 0.01:   # a card edit: its measured rate is the look, a long stretch with no card is not it
+            out.append(finding("FAIL", a, f"no card for {b - a:.1f} s ({a:.1f}-{b:.1f} s): this style shows a card about every "
+                               f"{60 / plan['card_rate']:.0f} s, {gap_s:.0f} s at most",
+                               "add cards on the lines there in visuals.json: the user's own images and links first, then "
+                               "captures of what the line names, then animations built from its words (likes, notes, progress, flow)"))
+    for c in cards if plan.get("card_rate") else ():   # one card held for a whole stretch is a gap too
+        if c["end"] - c["start"] > 2 * gap_s + 0.01:
+            out.append(finding("FAIL", c["start"], f"'{c.get('trigger_word')}' card holds {c['end'] - c['start']:.1f} s: this style "
+                               f"changes card about every {60 / plan['card_rate']:.0f} s", "end it sooner (hold_s) and give the "
+                               "lines after it their own cards (one per item of a list)"))
+    for a, b in card_gaps(shown, dur) if not plan.get("card_rate") else ():
         if b - a <= gap_s + 0.01:
             continue
         said = [f"'{n}' at {t:.1f} s" for t, n in named if a <= t < b]
@@ -293,6 +344,15 @@ def check_plan(plan, face=None, cuts=(), static_s=STATIC_S, visuals=None, brand=
                                + (f": {', '.join(said)} is named there" if said else f" and the frame holds still for {still:.1f} s"),
                                "show the named thing (a capture, post or logo in visuals.json)" if said else
                                f"plan again (plan.py adds a zoom change every {QUIET_HOLD_S:.0f} s there); never a made-up visual"))
+    for c in cards:   # a card shorter than this is a flash nobody reads (QA round 4: a capture for 0.6 s at the end)
+        if c["end"] - c["start"] < MIN_SHOW_S - 0.01:
+            out.append(finding("FAIL", c["start"], f"'{c.get('trigger_word')}' card is on screen {c['end'] - c['start']:.1f} s "
+                               f"(under {MIN_SHOW_S} s)", "plan again with the current plan.py (it grows or drops it), or move it earlier"))
+    cap_size = ((plan.get("captions") or {}).get("style") or {}).get("size_pct") or 0
+    for x in plan.get("texts") or []:
+        if x.get("kind") == "list" and (x.get("size_pct") or 0) < cap_size - 0.01:
+            out.append(finding("FAIL", x["start"], f"the list's type is {x.get('size_pct')}% of the frame, under the captions' "
+                               f"{cap_size}%: too small to read", "plan again with the current plan.py (lists match the captions)"))
     main = [c for c in cards if c.get("lane") != "logo"]
     text = [c for c in main if (c.get("anim") or {}).get("type") in TEXT_ANIMS]
     if len(text) > len(main) - len(text):
@@ -324,9 +384,55 @@ def check_plan(plan, face=None, cuts=(), static_s=STATIC_S, visuals=None, brand=
                            "show the page that published it (a capture), or only the words the speaker says"))
     # the AI-made look (references/ai-tells.md): BAN -> FAIL, WARN -> WARN
     from ai_tells import check_plan as ai_tells, for_brand
-    for f in for_brand(ai_tells(plan, visuals), brand):
+    for f in for_brand(ai_tells(plan, visuals), brand, plan.get("allow_tells")):
         out.append(finding("FAIL" if f["level"] == "BAN" else "WARN", None, f"AI tell '{f['tell']}': {f['where']}", f["fix"]))
     return out
+
+
+def user_assets(edit, plan, visuals=()):
+    """What the user added on the page (assets.json, lib/ai_editor/assets.py) must be in the edit: an image or a video as
+    a card of the plan (its file name, or the name it was added as, copied into images/), a link as a visuals.json beat
+    (its url, or a github beat's repo)."""
+    try:
+        items = json.loads((Path(edit) / "assets.json").read_text(encoding="utf-8")).get("items") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+    srcs = {Path(str(c.get("src") or ((c.get("anim") or {}).get("props") or {}).get("src") or "")).name
+            for c in plan.get("cards") or []}   # a picture card, or a video_card's clip
+    urls = {str(v.get("url") or "").rstrip("/") for v in visuals or []} | \
+        {"https://github.com/" + str(v["repo"]) for v in visuals or [] if v.get("repo")}
+    out = []
+    for x in items:
+        file = x.get("kind") in ("image", "video")
+        miss = not {Path(x.get("src") or "").name, x.get("name")} & srcs - {"", None} if file else \
+            str(x.get("url") or "").rstrip("/") not in urls
+        if miss:
+            what = x.get("name") if file else x.get("url")
+            out.append(finding("FAIL", None, f"the user added {what} on the page and it is not in the edit",
+                               f"put it in first, on its words ({x.get('say') or 'the line it is about'}): "
+                               + ("copy it into images/ with an images.json entry" + (" (a video_card)" if x.get("kind") == "video" else "")
+                                  if file
+                                  else f"a {x.get('site', 'web')} beat in visuals.json") + ", then plan.py again"))
+    return out
+
+
+def no_cards(plan, style, picks=(), wanted=0, edit="edits/<name>"):
+    """A plan with no cards while the style shows them (its measured rate, plan.card_rate): a card edit with nothing
+    on screen must never reach the user. The fix says where the cards went missing: none picked in visuals.json /
+    images.json, or picked and dropped by capture.mjs or plan.py. A skill style makes its own visuals: not here."""
+    from plan import card_rate
+    rate = None if style.get("skill") else card_rate(style)
+    if plan.get("cards") or not rate:
+        return []
+    dur = plan["durationInFrames"] / plan["fps"]
+    want = wanted or max(1, round(dur / 60 * rate))
+    if not picks:
+        fix = (f"visuals.json and images.json pick no card: give each `want` beat in beats.json ({want}) the real thing its line "
+               f"is about (a capture, post or logo, or the user's own photo; SKILL.md step 3), run capture.mjs, then plan.py")
+    else:
+        fix = (f"{len(picks)} pick(s) in visuals.json / images.json, none placed: run `node capture.mjs {edit}` if images/ is "
+               f"missing them, plan.py again, and fix each card its 'skipped' / 'dropped' warnings name")
+    return [finding("FAIL", None, f"no cards at all, and this style shows {rate:g} a minute (about {want} in {dur:.0f} s)", fix)]
 
 
 UNITS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
@@ -366,7 +472,9 @@ def unsaid_numbers(plan):
         a = c.get("anim") or {}
         if a.get("type") in REAL_ANIMS:
             continue
-        for n in sorted({n for _, t in strings(a.get("props") or {}) for n in nums(t)} - said):
+        shown = {k: v for k, v in (a.get("props") or {}).items() if k not in ("enter", "exit", "ambient")}   # motion, not text ("power1.in")
+        # a file the card draws (images/frame-24.jpg) or a link is not a number on screen
+        for n in sorted({n for _, t in strings(shown) if not re.match(r"(images/|https?:)", t) for n in nums(t)} - said):
             out.append((c, n))
     return out
 
@@ -608,6 +716,44 @@ def check_audio(edit, words):
     return out, {"noise_db": round(noise, 1), "threshold": how}
 
 
+BED_GAIN = 0.5   # how much of the planned bed the render must carry (1.0: all of it, at its own level)
+
+
+def pcm(f):
+    """A file's audio as mono float32 at 16 kHz (numpy), empty when it has none."""
+    import numpy as np
+    b = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                       capture_output=True).stdout
+    return np.frombuffer(b, np.float32)
+
+
+def bed_gain(video, bed):
+    """How much of the bed is in the video's audio: its projection onto the bed (the voice and the cues do not
+    correlate with it). About 1 when the render carries it at its level, about 0 when it rendered without it."""
+    import numpy as np
+    r, b = pcm(video), pcm(bed)
+    n = min(len(r), len(b))
+    e = float(np.dot(b[:n], b[:n]))
+    return float(np.dot(r[:n], b[:n]) / e) if n and e > 0 else 0.0
+
+
+def music_findings(edit, plan, style, prof, video=None):
+    """A style that runs a music bed (plan.music_wanted) must plan one and render it audibly: never silent."""
+    from plan import music_wanted
+    if not music_wanted(style or {}, prof or {}):
+        return []
+    if not plan.get("music"):
+        return [finding("FAIL", None, "this style runs a music bed and the plan has none",
+                        f"sfx.py music {edit} (a generated bed at the creator's level), then plan.py again")]
+    bed = Path(edit) / plan["music"]["src"]
+    if video is not None and bed.is_file():
+        g = bed_gain(video, bed)
+        if g < BED_GAIN:
+            return [finding("FAIL", None, f"the plan has a music bed and the render carries {100 * g:.0f}% of it (silent bed)",
+                            f"check {bed} has sound and reached the renderer (edit.py copies plan.music.src), then render again")]
+    return []
+
+
 def google_fonts(remotion=None):
     """The families the installed @remotion/google-fonts can load (look.tsx loadFamily), or None when it is not installed."""
     if remotion is None:
@@ -658,18 +804,60 @@ def demo():
                             "g = check.stream(sys.argv[2], 'null', 64, 64); next(g); g.close()", str(Path(__file__).parent),
                             str(v)], capture_output=True, text=True)
         assert r.returncode == 0 and "Broken pipe" not in r.stderr and not r.stderr.strip(), r.stderr
+    import os   # the style the user picked (the home job's as=) is the edit's style.json, or the plan check fails
+    with tempfile.TemporaryDirectory() as d:
+        old = os.environ.get("AI_EDITOR_HOME")
+        os.environ["AI_EDITOR_HOME"] = d
+        (Path(d) / "home").mkdir()
+        (Path(d) / "home" / "state.json").write_text(json.dumps({"jobs": [{"type": "video", "args": {
+            "edit": str(Path(d) / "e"), "as": "@sample-motion-design"}}]}), encoding="utf-8")
+        bad = style_pick(Path(d) / "e", {"handle": "default"})
+        assert len(bad) == 1 and bad[0]["level"] == "FAIL" and "@sample-motion-design" in bad[0]["fix"], bad
+        assert style_pick(Path(d) / "e", {"handle": "sample-motion-design"}) == [] and style_pick(Path(d) / "x", {}) == []
+        os.environ.pop("AI_EDITOR_HOME") if old is None else os.environ.__setitem__("AI_EDITOR_HOME", old)
     fp = {"captions": {"style": {"font_match": "TikTok Sans"}, "chunks": [{}]}, "look": {"font": "Proxima Nova"}}
     got = font_findings(fp, {"TikTok Sans", "Inter"})
     assert len(got) == 1 and got[0]["what"].startswith("look font 'Proxima Nova'"), got
     assert len(font_findings(fp, {"Inter"})) == 2 and font_findings(fp, None) == []
     gf = google_fonts()
     assert gf is None or {"TikTok Sans", "Inter", "IBM Plex Sans", "Newsreader"} <= gf, "the default fonts load"
+    # music: a style that runs a bed fails a plan with none and a render silent between words
+    snd = {"sound": {"music": {"present_pct": 100, "level_db": -18}}}
+    assert music_findings("e", {}, snd, {})[0]["level"] == "FAIL", "a music style planned silent"
+    assert music_findings("e", {}, snd, {"sound": {"music": False}}) == [] and music_findings("e", {}, {**snd, "music": False}, {}) == []
+    assert music_findings("e", {}, {"sound": {"music": {"present_pct": 20}}}, {}) == []
+    with tempfile.TemporaryDirectory() as d:   # the cut alone (bed dropped by the renderer) fails; cut + bed passes
+        mk = lambda name, *a: subprocess.run(["ffmpeg", "-v", "error", *a, "-t", "2", str(Path(d) / name)], check=True)  # noqa: E731
+        mk("cut.wav", "-f", "lavfi", "-i", "sine=f=220:r=48000")
+        (Path(d) / ".sfx").mkdir()
+        mk(".sfx/music.wav", "-f", "lavfi", "-i", "anoisesrc=r=48000:a=0.05:seed=7")
+        mk("render.wav", "-i", str(Path(d) / "cut.wav"), "-i", str(Path(d) / ".sfx" / "music.wav"), "-filter_complex", "amix=inputs=2:normalize=0")
+        mp = {"music": {"src": ".sfx/music.wav"}}
+        assert music_findings(d, mp, snd, {}, Path(d) / "cut.wav")[0]["level"] == "FAIL", "rendered without its bed"
+        assert music_findings(d, mp, snd, {}, Path(d) / "render.wav") == [], bed_gain(Path(d) / "render.wav", Path(d) / ".sfx" / "music.wav")
     assert "no --style" in style_note(None, None) and style_note("s.json", {"pace": {}}) is None
     assert "no --style" not in style_note("edits/x/style.json", {}), style_note("edits/x/style.json", {})
+    # a card style with an empty plan FAILs, saying where the cards went missing; the default style (no rate) does not
+    bare, her = {"fps": 30, "durationInFrames": 750, "cards": []}, {"graphics": {"per_min": 12}}
+    nc = no_cards(bare, her)
+    assert len(nc) == 1 and nc[0]["level"] == "FAIL" and "about 5 in 25 s" in nc[0]["what"] and "pick no card" in nc[0]["fix"], nc
+    assert "1 pick(s)" in no_cards(bare, her, [{"word": "x"}])[0]["fix"] and "(3)" in no_cards(bare, her, (), 3)[0]["fix"]
+    assert no_cards(bare, {}) == [] and no_cards(bare, {**her, "cards": {"on": False}}) == [] and no_cards(bare, {**her, "skill": "s"}) == []
+    assert no_cards({**bare, "cards": [{"start": 1}]}, her) == []
+    import tempfile
+    ue = Path(tempfile.mkdtemp(prefix="check_assets_"))
+    assert user_assets(ue, bare) == []
+    (ue / "assets.json").write_text(json.dumps({"items": [{"kind": "image", "src": "assets/asset-img1.png", "name": "a.png"},
+                                                          {"kind": "link", "url": "https://github.com/o/r", "site": "github"}]}), encoding="utf-8")
+    assert [f["what"].split()[3] for f in user_assets(ue, bare)] == ["a.png", "https://github.com/o/r"]
+    assert user_assets(ue, {"cards": [{"src": "images/asset-img1.png"}]}, [{"kind": "github", "repo": "o/r"}]) == []
+    (ue / "assets.json").write_text(json.dumps({"items": [{"kind": "video", "src": "assets/asset-vid1.mov", "name": "demo.mov"}]}), encoding="utf-8")
+    assert "a video_card" in user_assets(ue, bare)[0]["fix"]
+    assert user_assets(ue, {"cards": [{"anim": {"type": "video_card", "props": {"src": "images/asset-vid1.mov"}}}]}) == []
     face = {"step_s": 0.5, "heads": [{"t": t / 2, "box": [30, 32, 40, 24]} for t in range(20)]}
     words = [{"text": "a", "start": 0.0, "end": 0.3, "type": "word"}]
     plan = {"width": 1080, "height": 1920, "fps": 30, "durationInFrames": 600, "zooms": [],
-            "captions": {"style": {"y_pct": 68}, "chunks": [
+            "captions": {"style": {"y_pct": 68, "width_pct": 74}, "chunks": [
                 {"text": "ok", "start": 0.0, "end": 0.5, "words": [{"text": "ok", "start": 0.0, "end": 0.3}]},
                 {"text": "cloud", "start": 1.0, "end": 4.0, "words": [{"text": "cloud", "start": 1.0, "end": 3.9}]}]},
             "cards": [{"src": "images/a.png", "start": 0.5, "end": 3.0, "trigger_word": "a", "box": [14, 14, 72, 16]},
@@ -734,7 +922,7 @@ def demo():
     fp = {"nodes": [{"label": "jev", "src": "images/logo-typesafe.png"}], "tasks": [{"text": "small task"}, {"text": "harder", "heavy": True}],
           "split": [{"label": "haiku", "src": "images/logo-claude.svg"}, {"label": "opus", "src": "images/logo-claude.svg"}]}
     fl = {**plan, "cards": [{"anim": {"type": "flow", "props": fp}, "start": 0.5, "end": 3, "trigger_word": "task",
-                             "box": [4, 10, 92, 21.2], "layout": "box"}]}
+                             "box": [13, 13.1, 74, 18.1], "layout": "box"}]}
     bad = [f for f in check_plan(fl, face) if f["level"] == "FAIL" and "'task'" in f["what"]]
     assert bad and "% of the width" in bad[0]["what"] and bad[0]["fix"].startswith("plan again") and ".tsx" not in bad[0]["fix"], bad
     fl["cards"][0].update(box=[0, 0, 100, 100], layout="scene")
@@ -743,6 +931,8 @@ def demo():
     unasked = [f for f in check_plan(fl, face, beats=[{"word": "task", "kind": "anim", "type": "flow"}]) if "nobody asked" in f["what"]]
     assert unasked and unasked[0]["level"] == "FAIL" and "overlay" in unasked[0]["fix"], unasked
     assert not any("nobody asked" in f["what"] for f in check_plan(fl, face, beats=[{"word": "Task.", "layout": "scene"}]))
+    fl["cards"][0]["scene_by"] = "creator"   # plan.py made it a cut-away: the copied creator is off screen that much
+    assert not any("nobody asked" in f["what"] for f in check_plan(fl, face, beats=[{"word": "task", "kind": "anim", "type": "flow"}]))
     # logo_cluster: logos laid round the head (no band) FAIL on vertical; plan.py's centred band passes, one logo does not
     lc = {**plan, "cards": [{"anim": {"type": "logo_cluster", "props": {"logos": [{"src": "a"}, {"src": "b"}]}}, "start": 0.5,
                              "end": 2, "trigger_word": "l", "box": [0, 0, 100, 100]}]}
@@ -752,8 +942,13 @@ def demo():
     lc["cards"][0]["anim"]["props"]["logos"] = [{"src": "a"}]
     assert any(f["level"] == "FAIL" and "'l'" in f["what"] for f in check_plan(lc, face))
     # an overlay in the band above the head may span 4-96% and start 10% down (plan.free_regions)
-    band = {**plan, "cards": [{"src": "images/a.png", "start": 0.5, "end": 2, "trigger_word": "a", "box": [4, 10, 92, 20], "layout": "box"}]}
+    band = {**plan, "cards": [{"src": "images/a.png", "start": 0.5, "end": 2, "trigger_word": "a", "box": [13, 13.1, 74, 16.9], "layout": "box"}]}
     assert not any(f["level"] == "FAIL" and "'a'" in f["what"] for f in check_plan(band, face)), check_plan(band, face)
+    for extra in ({}, {"layer": "behind"}):   # the reels safe zone (x 30-1010, y 150-1640), behind cards too
+        wide = {**band, "cards": [{**band["cards"][0], "box": [4, 10, 92, 16.9], **extra}]}
+        assert any("reaches under the app's UI" in f["what"] for f in check_plan(wide, face)), extra
+    assert not any("% wide reach past" in f["what"] for f in check_plan({**band, "captions": {**band["captions"], "style": {"y_pct": 68}}}, face))
+    assert any("captions 92% wide" in f["what"] for f in check_plan({**band, "captions": {**band["captions"], "style": {"y_pct": 68, "width_pct": 92}}}, face))
     assert any(f["level"] == "FAIL" and "'cloud' up 3.0 s" in f["what"] for f in got), got
     assert has("FAIL", "d", "text fits at") and has("WARN", "d", "only text"), got
     assert any(f["level"] == "WARN" and "static for 9.5 s" in f["what"] for f in got), got
@@ -781,7 +976,7 @@ def demo():
     hk["targets"]["first_graphic_s"] = 1.0
     assert not any("winners" in f["what"] for f in check_plan(hk, face))
     # numbers on a built card are the speaker's: "40%" said as "forty" passes, an invented "3x" fails
-    talk = {**plan, "captions": {"style": {"y_pct": 68}, "chunks": [{"text": "it grew forty two percent in ten days", "words": []}]},
+    talk = {**plan, "captions": {"style": {"y_pct": 68, "width_pct": 74}, "chunks": [{"text": "it grew forty two percent in ten days", "words": []}]},
             "cards": [{"anim": {"type": "arrow_callout", "props": {"text": "42% in 10 days"}}, "trigger_word": "grew", "start": 0},
                       {"anim": {"type": "chat", "props": {"messages": [{"text": "3x faster"}]}}, "trigger_word": "it", "start": 1},
                       {"anim": {"type": "social_post", "props": {"text": "99 likes"}}, "trigger_word": "days", "start": 2}]}
@@ -790,7 +985,7 @@ def demo():
     import plan as pl
     lines = [[12, 14, 2430, 100], [12, 150, 1500, 100]]
     stk = {**band, "cards": [{"src": "images/s.png", "format": "sticker", "size": [2460, 260], "lines": lines, "start": 0.5,
-                              "end": 2, "trigger_word": "s", "box": [4, 10, 92, 20], "layout": "box"}]}
+                              "end": 2, "trigger_word": "s", "box": [13, 13.1, 74, 16.9], "layout": "box"}]}
     assert any("cuts 2 line" in f["what"] for f in check_plan(stk, face)), check_plan(stk, face)
     fixed = pl.with_formats([{k: v for k, v in stk["cards"][0].items()}], [])[0]
     stk["cards"][0]["props"] = fixed["props"]
@@ -801,11 +996,11 @@ def demo():
             "lines": [[12, 14, 194, 42], [766, 14, 159, 42], [704, 118, 369, 28], [884, 172, 233, 32], [767, 212, 465, 32],
                       [704, 402, 422, 32], [762, 460, 491, 32], [823, 664, 300, 58], [786, 705, 372, 58], [310, 763, 1360, 212],
                       [206, 914, 1568, 212], [310, 1064, 1360, 212], [196, 1215, 1553, 212]],
-            "start": 0.5, "end": 2.5, "trigger_word": "jev", "box": [4, 10, 92, 21.5], "layout": "box"}
+            "start": 0.5, "end": 2.5, "trigger_word": "jev", "box": [13, 13.1, 74, 18.4], "layout": "box"}
     cap2 = {"src": "images/capture-2-claude.png", "size": [2000, 1400], "format": "browser", "props": {"url": "https://c.d"},
             "lines": [[1332, 53, 196, 38], [1617, 53, 153, 38], [711, 232, 578, 152], [694, 364, 612, 152], [645, 543, 709, 56],
                       [846, 749, 356, 42], [614, 1030, 772, 30], [695, 1066, 610, 30], [848, 1229, 377, 42]],
-            "start": 3.0, "end": 5.0, "trigger_word": "claude", "box": [4, 10, 92, 21.7], "layout": "box"}
+            "start": 3.0, "end": 5.0, "trigger_word": "claude", "box": [13, 13.1, 74, 18.6], "layout": "box"}
     small = {**band, "cards": [json.loads(json.dumps(cap1)), json.loads(json.dumps(cap2))]}
     assert sum("x-height" in f["what"] for f in check_plan(small, face) if f["level"] == "FAIL") == 2, check_plan(small, face)
     hook = [f for f in check_plan(small, face) if "on the hook" in f["what"]]
@@ -841,17 +1036,71 @@ def demo():
     assert gaps(check_plan(pc, face, named=[(14.0, "Jev")])) and "'Jev' at 14.0 s" in gaps(check_plan(pc, face, named=[(14.0, "Jev")]))[0]["what"]
     assert not gaps(check_plan(pc, face)), gaps(check_plan(pc, face))
     assert gaps(check_plan({**pc, "zooms": []}, face))
+    # a card edit (plan card_rate, 30 a minute: 4 s at most): a gap over it FAILs even with zooms (QA round 4: 0-19 s)
+    ce = {**pc, "card_rate": 30, "card_gap_s": 4.0}
+    assert [f["level"] for f in gaps(check_plan(ce, face))] == ["FAIL"], gaps(check_plan(ce, face))
+    assert any("holds 10.1 s" in f["what"] for f in check_plan(ce, face)), "one card over a whole stretch: FAIL"
+    short = {**pc, "cards": pc["cards"] + [{**plan["cards"][0], "start": 29.4, "end": 30.0}]}
+    assert any("under 1.2 s" in f["what"] and f["level"] == "FAIL" for f in check_plan(short, face))
+    tiny_list = {**pc, "texts": [{"kind": "list", "start": 1, "end": 5, "size_pct": 1.8, "items": [], "x_pct": 7, "y_pct": 30}],
+                 "captions": {**pc["captions"], "style": {**pc["captions"]["style"], "size_pct": 4.4}}}
+    assert any("list's type" in f["what"] and f["level"] == "FAIL" for f in check_plan(tiny_list, face))
+    # a card edit (card_kinds without "text"): a small-text screenshot is a picture (WARN), a re-set sentence FAILs
+    pics = {**withfind, "card_kinds": ["capture", "logo", "photo", "animation"]}
+    lv = lambda pl_, k: [f["level"] for f in check_plan(pl_, face) if k in f["what"]]
+    assert lv(withfind, "x-height") == ["FAIL"] and lv(pics, "x-height") == ["WARN"], (lv(withfind, "x-height"), lv(pics, "x-height"))
+    label = {**pics, "cards": [{**pics["cards"][0], "format": "sticker", "xh": 30}]}
+    assert lv(label, "text card") == ["FAIL"], check_plan(label, face)
+    # a card edit: a notes or terminal card of words alone FAILs (the user's "Feedback / Version two" card); the notes
+    # card with the speaker's avatar and a frame of the take beside its line is real UI and passes
+    bare = {"type": "notes", "props": {"lines": [{"text": "Feedback"}, {"text": "Version two"}]}}
+    ui = {"type": "notes", "props": {"avatar": "images/avatar-1.jpg", "lines": [{"text": "Feedback", "src": "images/frame-1.jpg"}]}}
+    for anim, want in ((bare, ["FAIL"]), ({"type": "terminal", "props": {"lines": [{"text": "update skill"}]}}, ["FAIL"]), (ui, [])):
+        one = {**pics, "cards": [{**pics["cards"][0], "anim": anim}]}
+        assert lv(one, "only lines of words") == want, (anim, check_plan(one, face))
+    assert lv({**pics, "card_kinds": None, "cards": [{**pics["cards"][0], "anim": bare}]}, "only lines of words") == []   # a style that keeps text
+    # a card's motion props (its measured ease "power1.in") are not a number on screen
+    lg = {**pics, "captions": {"chunks": [{"text": "youtube"}]}, "cards": [{"anim": {"type": "logo", "props": {"src": "images/l.svg",
+          "exit": {"kind": "fade", "ease": "power1.in"}}}, "trigger_word": "youtube", "start": 1, "end": 2, "box": [40, 15, 20, 11]}]}
+    assert not unsaid_numbers(lg), unsaid_numbers(lg)
     print("demo ok")
+
+
+def prof():
+    """The user's profile (start skill), {} outside the plugin."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+        from ai_editor import profile
+        return profile.load()
+    except Exception:
+        return {}
+
+
+def style_pick(edit, style):
+    """FAIL when the edit's style.json is not the style the user picked for this video (the home job's as=): a Claude
+    that skipped `profile.py style --as` styles it as the default instead (QA round 3, Motion design)."""
+    try:
+        import os
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+        from ai_editor import profile
+        home = Path(os.environ.get("AI_EDITOR_HOME", "").strip() or Path.home() / ".ai-video-editor")
+        jobs = json.loads((home / "home" / "state.json").read_text(encoding="utf-8")).get("jobs") or []
+        j = next((j for j in reversed(jobs) if j.get("type") == "video" and (j.get("args") or {}).get("edit")
+                  and Path(j["args"]["edit"]).resolve() == Path(edit).resolve()), None)
+        as_ = (j or {}).get("args", {}).get("as")
+        got = profile.picked(style, as_) if as_ else None
+    except Exception:   # no home window, no job: nothing to compare
+        return []
+    if got is None:
+        return []
+    return [finding("FAIL", None, f"style.json is {got}, but the user picked {as_} for this video",
+                    f"python3 {Path(__file__).resolve().parents[3] / 'lib' / 'ai_editor' / 'profile.py'} style {edit} --as {as_}, "
+                    "then captions, plan and stills again")]
 
 
 def brand():
     """The profile's brand kit (a tell the user's own brand names is only a warning)."""
-    try:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-        from ai_editor import profile
-        return profile.load().get("brand") or {}
-    except Exception:
-        return {}
+    return prof().get("brand") or {}
 
 
 def main():
@@ -881,6 +1130,12 @@ def main():
                            (rd("visuals.json") or []) + (rd("images.json") or []))
         extra = {"static_s": static_s}
         found += font_findings(plan, google_fonts())
+        style = json.loads(Path(a.style).read_text(encoding="utf-8")) if a.style else rd("style.json") or {}
+        found += no_cards(plan, style, (rd("visuals.json") or []) + (rd("images.json") or []),
+                          sum(bool(x.get("want")) for x in rd("beats.json") or []), str(edit))
+        found += user_assets(edit, plan, rd("visuals.json") or [])
+        found += music_findings(str(edit), plan, style, prof())
+        found += style_pick(edit, rd("style.json") or {})
     else:
         video = edit / f"render{tag}.mp4"
         if not video.exists():
@@ -902,6 +1157,7 @@ def main():
         elif rd("decisions.json"):
             found += slivers([[s["start"] * 1000, s["end"] * 1000] for s in rd("decisions.json")], 1000)
         heard, shown = rd("cut.transcript.json"), rd("captions.json")
+        found += music_findings(str(edit), plan, style or rd("style.json"), prof(), video)
         if heard:
             f, extra["audio"] = check_audio(edit, shown or heard)
             found += f

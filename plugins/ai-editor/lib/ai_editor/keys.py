@@ -34,15 +34,15 @@ def key_file():
     """$AI_EDITOR_HOME/.env when AI_EDITOR_HOME is set, else the shared KEY_FILE."""
     home = os.environ.get("AI_EDITOR_HOME", "").strip()
     return Path(home) / ".env" if home else KEY_FILE
-VARS = {"gemini": "GEMINI_API_KEY", "elevenlabs": "ELEVENLABS_API_KEY"}
+VARS = {"gemini": "GEMINI_API_KEY", "elevenlabs": "ELEVENLABS_API_KEY", "zernio": "ZERNIO_API_KEY"}
 # The fixed start of each vendor's key, checked before any request. Google keys start with AQ. or AIza
 # (creator-teardown references/setup.md). ElevenLabs' older keys have none.
 PREFIX = {"gemini": ("AIza", "AQ.")}   # AI Studio issues AQ. keys since mid-2026; older keys start AIza
-NAMES = {"gemini": "Gemini", "elevenlabs": "ElevenLabs"}
+NAMES = {"gemini": "Gemini", "elevenlabs": "ElevenLabs", "zernio": "Zernio"}
 
 
 def get(name):
-    """(key, where it came from) or (None, None). `name` is gemini or elevenlabs.
+    """(key, where it came from) or (None, None). `name` is gemini, elevenlabs or zernio.
     Never a .env in the working folder: that is another project's, and its key would be billed."""
     var, p = VARS[name], key_file()
     if os.environ.get(var, "").strip():
@@ -85,7 +85,7 @@ def _locked(path, wait=10):
         try:
             os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
             break
-        except FileExistsError:
+        except (FileExistsError, PermissionError):   # Windows: a lock being deleted refuses a new open
             try:
                 if time.time() - lock.stat().st_mtime > 10:
                     lock.unlink(missing_ok=True)
@@ -136,10 +136,12 @@ def verify(name, key):
     """(ok, message). Each check is a free listing call: nothing is billed. A key without its vendor's
     fixed prefix is refused here, so text that is not that key never leaves the computer."""
     if name in PREFIX and not key.startswith(PREFIX[name]):
-        return False, f"this is not a {NAMES[name]} key: {NAMES[name]} keys start with {' or '.join(PREFIX[name])}. Nothing was sent."
+        return False, f"this is not a {NAMES[name]} key, so nothing was sent. {NAMES[name]} keys start with {' or '.join(PREFIX[name])}"
     if name == "gemini":
         code, body = _get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
                           {"x-goog-api-key": key})
+    elif name == "zernio":   # the posting key (post.py): listing the connected accounts is free
+        code, body = _get("https://zernio.com/api/v1/profiles", {"Authorization": f"Bearer {key}"})
     else:
         code, body = _get("https://api.elevenlabs.io/v1/user", {"xi-api-key": key})
         # A key restricted to Speech to Text (what setup asks for) may not read /v1/user.

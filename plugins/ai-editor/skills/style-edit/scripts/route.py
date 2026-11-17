@@ -13,6 +13,10 @@ creator's graphics.kinds, her mix is printed for Claude to lean towards. With he
 under the user's own cards cap), her count for this length is printed and that many sentences get "want": true
 (want()): named ones first, then the longest, spread out. Claude gives each a real card at her place in the frame.
 
+logo-pack: when edits/NAME/logos.json exists, its names count as named things and each sentence gets "logos"
+(the brands whose files logo-pack checked, for a `logo` beat's "brand"); two or more in one sentence print a
+`logo_cluster` hint.
+
 highlight: the capture's text blocks (capture.mjs "page_text": true) and the spoken line in; its sentences
 out, the ones sharing the most words with the spoken line first, for Claude to pick the evidence from.
 Stdlib only.
@@ -25,10 +29,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
 # graphics.kinds (creator-teardown style.json) -> the routes that show that kind of thing from a real source.
-# A text card is never built (type cards were removed): it routes to a sticker of the real sentence.
+# A text card is never built (type cards were removed): it routes to a sticker of the real sentence, or, in a
+# card edit (style.json "card_kinds" without "text"), to a shot of the real page.
 KIND_ROUTES = {"real screenshot": ("capture:shot", "capture:sticker"), "UI recording": ("capture:browser", "video_card"),
                "text card": ("capture:sticker",), "chart": ("capture:sticker",), "photo": ("capture:shot",),
-               "meme": ("capture:shot",), "logo": ("logo", "logo_cluster"), "b-roll": ("video_card",)}
+               "meme": ("capture:shot",), "logo": ("logo", "logo_cluster"), "b-roll": ("video_card",),
+               "animation": ("likes", "progress", "notes", "terminal", "chat", "toasts", "curve", "side_by_side", "flow")}
 MAX_LINES = 30   # sentences printed for a highlight, nearest the spoken words first
 
 
@@ -65,6 +71,11 @@ we're well were what what's when where which while who why will with would yeah 
 check""".split())
 
 
+def logo_hits(text, logos):
+    """logo-pack's logos (logos.json) named in a sentence -> their brand slugs, for a logo beat's "brand"."""
+    return [l.get("brand") or l["name"] for l in logos if named(text, [l])]
+
+
 def found_names(beats):
     """Words written with a capital letter anywhere but a sentence's first word: the products, tools and
     people said, when the profile's names question was left blank. ponytail: a capital-letter heuristic,
@@ -82,13 +93,18 @@ def found_names(beats):
 def prefer(style):
     """{route: 0-1}: the creator's graphics.kinds mix, each kind's share split over its routes. {} when the
     style has none or the blend did not take "graphics"."""
-    from plan import graphics
+    from plan import graphics, pictures_only
     out = {}
     for k, v in (graphics(style or {}, "graphics").get("kinds") or {}).items():
         rs = KIND_ROUTES.get(k, ())
+        if pictures_only(style or {}):   # a card edit: no sentence on white, the page itself instead
+            rs = tuple(dict.fromkeys("capture:shot" if r == "capture:sticker" else r for r in rs))
         for r in rs:
             out[r] = round(out.get(r, 0) + v / 100 / len(rs), 3)
     return out
+
+
+OFF_SCENE_S = 3.0   # a cut-away's length, for counting how many reach a b-roll-led creator's off-screen share
 
 
 def want(beats, style):
@@ -102,6 +118,10 @@ def want(beats, style):
         return 0, None
     n = max(1, round(beats[-1]["end"] / 60 * pm))
     gap = 30 / pm
+    from plan import off_screen
+    if off_screen(style or {}) and not (style.get("cards") or {}).get("per_min"):   # a b-roll-led creator (the user's cap wins): enough cut-aways of OFF_SCENE_S to reach her off-screen share
+        away = 1 - style["face"]["present_pct"] / 100
+        n, gap = max(n, round(beats[-1]["end"] * away / OFF_SCENE_S)), min(gap, 2.0)
     picked = []
     for b in sorted(beats, key=lambda b: (not b.get("names"), -(b["end"] - b["start"]), b["start"])):
         if len(picked) < n and b["end"] > 1.0 and all(abs(b["start"] - x["start"]) >= gap for x in picked):
@@ -127,11 +147,37 @@ def rank_highlight(blocks, said):
     return sorted(blocks, key=lambda b: -len(toks & set(re.findall(r"[a-z0-9]+", b.lower()))))[:MAX_LINES]
 
 
+NUM = re.compile(r"\b\d[\d,.]*\b|\b(?:hundred|thousand|million|billion|percent|half|double|twice|times)\b", re.I)
+STEPS = re.compile(r"\b(?:first|second|third|then|next|finally|step)\b", re.I)
+VERSUS = re.compile(r"\b(?:before|after|instead|versus|vs|used to|compared|better than|worse than|faster than)\b", re.I)
+FLOWS = re.compile(r"\b(?:sends?|goes to|passes|hands?|from \w+ to|into|pipeline|workflow|connects?)\b", re.I)
+UI = re.compile(r"\b(?:drag|click|type|upload|render(?:s|ing)?|cut(?:s|ting)?|open|install|run(?:s|ning)?|press)\b", re.I)
+
+
+def motion_kind(text):
+    """What a sentence is doing, for the motion skill (style.json "motion" kinds): a number said, steps or a list of
+    three or more, a comparison, things handing work along, an app being used. None: nothing to animate."""
+    if VERSUS.search(text):
+        return "before_after"
+    if NUM.search(text):
+        return "counter"
+    if len(STEPS.findall(text)) >= 2 or text.count(",") >= 2:
+        return "list"
+    if FLOWS.search(text):
+        return "flow"
+    if UI.search(text):
+        return "ui_demo"
+    return None
+
+
 def demo():
     ws = [{"text": t, "start": i * 0.4, "end": i * 0.4 + 0.3} for i, t in
           enumerate("I built a router with Jev. It is 40 times faster than Claude. Follow me.".split())]
     bs = sentences(ws)
     assert [b["text"] for b in bs] == ["I built a router with Jev.", "It is 40 times faster than Claude.", "Follow me."]
+    assert [motion_kind(b["text"]) for b in bs] == [None, "before_after", None]
+    assert motion_kind("over 10,000 people asked for it") == "counter" and motion_kind("first cut it, then render it") == "list"
+    assert motion_kind("you can drag in a video") == "ui_demo" and motion_kind("it sends the take to the judge") == "flow"
     names = [{"name": "Jev"}, {"name": "Claude"}, {"name": "Claude Code"}]
     for b in bs:
         b["names"] = named(b["text"], names)
@@ -148,10 +194,15 @@ def demo():
         "it Can you change it and It saves and You can just see it So you can add reels. And Just send it to Claude".split())])
     assert found_names(run_on) == ["YouTube", "Claude"], found_names(run_on)
     assert named(sample[1]["text"], [{"name": n} for n in found_names(sample)]) == ["Jev"]
+    # logo-pack's logos.json: names map to the brand slug its files are saved under
+    assert logo_hits("Jev picks my Claude model", [{"name": "Jev", "brand": "typesafe"}, {"name": "Claude"}]) == ["typesafe", "Claude"]
     # her mix: text cards route to the sticker, split by her shares
     pr = prefer({"graphics": {"kinds": {"text card": 55, "real screenshot": 40, "chart": 3}}})
     assert pr == {"capture:sticker": 0.78, "capture:shot": 0.2}, pr
     assert prefer({"graphics": {"kinds": {"chart": 100}}, "blend": {"take": ["captions"]}}) == {}
+    # a card edit (card_kinds without "text"): the text card's share goes to a shot of the real page
+    pc = prefer({"graphics": {"kinds": {"text card": 50, "real screenshot": 50}}, "card_kinds": ["capture", "logo"]})
+    assert pc == {"capture:shot": 1.0}, pc
     # her rate: 6 a minute over 30 s = 3 cards; the named sentence first, never two within 5 s, none in the first second
     wb = [{"start": t, "end": t + d, "names": nm} for t, d, nm in
           ((0.0, 0.9, ["Jev"]), (2.0, 2.0, []), (4.0, 3.0, []), (9.0, 1.0, ["Claude"]), (14.0, 4.0, []), (25.0, 5.0, []))]
@@ -159,11 +210,35 @@ def demo():
     assert [b["start"] for b in wb if b["want"]] == [9.0, 14.0, 25.0], wb
     assert want(wb, {"graphics": {"per_min": 6}, "blend": {"take": ["captions"]}}) == (0, None)
     assert want(wb, {"graphics": {"per_min": 6}, "cards": {"per_min": 2}}) == (1, 2)   # the user's cap wins
+    assert want(wb, {"graphics": {"per_min": 6}, "face": {"present_pct": 40}})[0] == 6   # off screen 60%: 30 s x 0.6 / 3 s
     assert where({"graphics": {"layout": {"zones_pct": {"top": 84, "bottom": 12}}}}) == "top of the frame (84% of hers)"
     hl = rank_highlight(["Pricing starts at $5.", "It answers in 40 ms, 200x faster than a frontier model."],
                         "it's 40 to 200 times faster")
     assert hl[0].startswith("It answers") and len(hl) == 2, hl
+    # what only a beat copies: a title at the open, and full-frame cut-aways for a creator mostly off screen
+    hs = style_hints({"hook": {"title_on_screen_pct": 80}, "face": {"present_pct": 44}})
+    assert len(hs) == 2 and "title" in hs[0] and "56%" in hs[1], hs
+    assert style_hints({"hook": {"title_on_screen_pct": 20}, "face": {"present_pct": 95}}) == []
+    assert style_hints({"hook": {"title_on_screen_pct": 80}, "blend": {"take": ["captions"]}}) == []
     print("route ok")
+
+
+def style_hints(style):
+    """What the creator does that only a visuals.json beat can copy: words on screen at the open (report.py
+    hook.title_on_screen_pct) and cut-aways that take the whole frame (look.py face.present_pct)."""
+    from plan import took
+    out = []
+    if not took(style, "graphics"):
+        return out
+    pct = (style.get("hook") or {}).get("title_on_screen_pct")
+    if pct and pct >= 50:
+        out.append(f"the creator opens with words on screen in {pct}% of her videos: add a \"title\" beat at the open, "
+                   "a few of the speaker's own words of the hook (shapes.md)")
+    face = (style.get("face") or {}).get("present_pct")
+    if face is not None and face < 70:
+        out.append(f"the creator is off screen {100 - face:.0f}% of the time: plan.py shows the picture cards full "
+                   "frame (scenes) to reach it, so give every want a picture (capture, post, github, video_card)")
+    return out
 
 
 def main():
@@ -185,11 +260,22 @@ def main():
         if extra:
             print(f"names in the words, not in the profile: {', '.join(extra)} (add a domain for any that is not "
                   "famous: profile.py set names)")
+        lp = edit / "logos.json"   # the logo-pack skill's checked logos
+        logos = json.loads(lp.read_text(encoding="utf-8")).get("logos", []) if lp.exists() else []
+        extra += [l["name"] for l in logos if l["name"].lower() not in have and l["name"] not in extra]
         for b in beats:
             b["names"] = named(b["text"], names + [{"name": w} for w in extra])
+            if logos:
+                b["logos"] = logo_hits(b["text"], logos)
         st = edit / "style.json"
         from plan import effective_style   # the style the plan will use: the user's choices over the creator's
         style = effective_style(st, prof, edit, count=False) if st.exists() else {}
+        from plan import pictures_only
+        if pictures_only(style):
+            print(f"this style's cards ({', '.join(style['card_kinds'])}): mostly animations of what is said (likes, "
+                  "progress, notes, terminal, chat, toasts, curve, side_by_side with arrow, flow), a capture of a real page "
+                  "only where the page is the point (one capture per page; browser to scroll it), a logo, the user's photo. "
+                  "A title card at the open, a cta on the ask. Never a sticker or words on a ground (shapes.md \"Card edit\")")
         pref = prefer(style)
         if pref:
             print("the creator's mix: " + ", ".join(f"{k} {v:.0%}" for k, v in sorted(pref.items(), key=lambda kv: -kv[1])))
@@ -197,12 +283,16 @@ def main():
         if n:
             print(f"the creator's rate: {pm:g} cards a minute, so {n} in this video; \"want\" marks the sentences to give one"
                   + (f", placed at the {where(style)}" if where(style) else "") + " (SKILL.md step 3, \"Pacing\")")
+        for line in style_hints(style):
+            print(line)
         for b in beats:
             b["pick"] = None   # Claude routes each sentence
+            b["motion"] = motion_kind(b["text"])   # a hint: the motion skill builds a clip where the pick is a moving format
         (edit / "beats.json").write_text(json.dumps(beats, indent=1), encoding="utf-8")
         for b in beats:
-            print(f"{b['start']:6.2f} {'*' if b.get('want') else ' '} {str(b.get('pick')):20}  {b['text']}"
-                  + (f"   [{', '.join(b['names'])}]" if b["names"] else ""))
+            print(f"{b['start']:6.2f} {'*' if b.get('want') else ' '} {str(b.get('motion') or ''):12}  {b['text']}"
+                  + (f"   [{', '.join(b['names'])}]" if b["names"] else "")
+                  + (f"   logo_cluster? {', '.join(b['logos'])}" if len(b.get("logos") or []) > 1 else ""))
         print(f"-> {edit / 'beats.json'}")
     elif len(a) == 4 and a[0] == "highlight":
         blocks = json.loads((Path(a[1]) / a[2]).read_text(encoding="utf-8") if not Path(a[2]).exists() else Path(a[2]).read_text(encoding="utf-8"))

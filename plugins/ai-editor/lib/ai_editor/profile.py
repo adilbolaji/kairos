@@ -6,14 +6,18 @@
     python3 profile.py set <key.path>=<value> ...  several answers in one call, one line out;
                                                   each value parsed as JSON if it can be
     python3 profile.py set <key.path> <value>     one answer (the older form)
-    python3 profile.py defaults                   "use the defaults": every unanswered style question saved as its
-                                                  default, so `missing --style` stops asking them
-    python3 profile.py style <edits/NAME> [--out F] [--from <style.json>]
+    python3 profile.py defaults                   "use the defaults": every unanswered question saved as its
+                                                  first option (audience and names too), so nothing is asked again
+    python3 profile.py style <edits/NAME> [--out F] [--from <style.json>] [--as mine|defaults|@handle]
                                                   blend the profile's creators into edits/NAME/style.json
                                                   (no creators: the default style, DEFAULT_STYLE). --from: that one
                                                   saved style instead (an edit-like-<handle> skill passes it).
                                                   "source" records the creator style.json(s) used, so a review note
-                                                  can be saved on that style (styleskill.py)
+                                                  can be saved on that style (styleskill.py). --as: the style the
+                                                  user picked for this one video (the home page's as=): @handle
+                                                  copies that creator, defaults no creator, mine the profile's.
+                                                  Never written to profile.json: only Make default changes it.
+                                                  No --as or --from over a style.json of another style: kept as it is
     python3 profile.py demo                       self-check
 
 File: ~/.ai-video-editor/profile.json (AI_EDITOR_HOME overrides). Shape:
@@ -22,13 +26,17 @@ File: ~/.ai-video-editor/profile.json (AI_EDITOR_HOME overrides). Shape:
    "creators": [{"handle": "somecreator", "take": ["captions", "pace", "visuals"]}],
    "audience": "developers who use Claude", "goal": "follow + comment for the guide",
    "brand": {"colors": ["#F2EEE6", "#E5482C"], "font": "Archivo", "logo": "/path/logo.svg"}  or {"use_creator": true},
+            a BRAND.md kit (brandkit.py, the home page's Brand) adds roles, font_body, voice, use, avoid, do, dont, notes, kit
    "assets_dir": "/path/to/my/screenshots",
+   "broll": {"travel": "/path/to/Drive/B-roll/Travel"},  b-roll libraries by type of video (broll.py)
    "names": [{"name": "Claude", "domain": "claude.com"}],
    "avoid": {"emoji": true, "stock": true, "icons": true, "colors": ["#7B61FF"], "notes": ""},
    "captions": {"on": true, "style": "creator"},     style: creator | plain | bold | karaoke | minimal
-   "sound": {"sfx": true, "music": false},
+   "sound": {"sfx": true, "music": false},           music: unset follows the style (a bed when the creator uses one)
    "behind": true,                                     cards sit behind the speaker (style-edit matte.py)
    "cloud_cleanup": true,                              delete uploaded footage from GitHub / S3 after a cloud render
+   "render": "laptop",                                 where every render goes (laptop | modal | github | lambda), asked once
+   "loudness": "leave",                                the take's own level: leave | normalize, asked once
    "past_edit": true}                                  learned from a raw take and their posted cut (taste learn.py); false: declined
 
 Look order (plan.py): the profile's brand kit > the copied creators' measured style.json > the
@@ -55,9 +63,11 @@ VIDEO_QUESTIONS = ("audience", "names")
 QUESTIONS = STYLE_QUESTIONS + VIDEO_QUESTIONS
 DEFAULTS = {"platform": "tiktok", "aspect": "9:16", "creators": [], "liked_videos": [], "brand": {"use_creator": True},
             "assets_dir": "", "names": [], "avoid": {"emoji": True, "stock": True, "icons": True, "colors": []},
-            "captions": {"on": True, "style": "creator"}, "sound": {"sfx": True, "music": False},
+            "captions": {"on": True, "style": "creator"}, "sound": {"sfx": True},   # no "music": the style decides until the user does
             "behind": False,   # unanswered: off, so no plan needs the cutout step until the user says yes
-            "past_edit": False}
+            "past_edit": False,
+            # the video questions' first options: used without asking, said on the review page, changed by a word
+            "audience": "people curious about the topic", "goal": "follow"}
 ASPECT = {"tiktok": "9:16", "reels": "9:16", "shorts": "9:16", "youtube": "16:9"}
 # Fonts every AI tool reaches for, and the default geometric / neo grotesks that read as AI-made as a
 # heading. Swapped for the preset's face unless the user's brand names them.
@@ -91,11 +101,14 @@ def save(prof):
 
 
 def save_defaults():
-    """Every unanswered style question saved as its default: the answer "use the defaults" (or a style step
-    finished on the recommended options) is an answer, so start never asks it again. Video questions stay."""
+    """Every unanswered question saved as its first option: the answer "use the defaults" (or a style step
+    finished on the recommended options) is an answer, so start never asks it again. The video questions too:
+    audience "people curious about the topic" + goal "follow", names [] (found in what they say). A saved answer
+    is kept, so the next video asks nothing."""
     have = json.loads(path().read_text(encoding="utf-8")) if path().exists() else {}
-    new = [q for q in STYLE_QUESTIONS if q not in have]
-    save({**have, **{q: DEFAULTS[q] for q in new}})
+    new = [q for q in QUESTIONS if q not in have]
+    extra = {"goal": DEFAULTS["goal"]} if "audience" in new and "goal" not in have else {}
+    save({**have, **{q: DEFAULTS[q] for q in new}, **extra})
     return new
 
 
@@ -164,24 +177,29 @@ def creator_look(style):
 
 
 def brand_look(brand):
-    """A look from the profile's brand kit: colours (lightest = ground when light enough, the most
-    saturated = accent, the darkest = ink) and fonts."""
-    out = {}
+    """A look from the profile's brand kit: colours (the kit's roles first: ground, ink, accent; else the lightest =
+    ground when light enough, the most saturated = accent, the darkest = ink) and fonts (font = display, font_body =
+    body). {} when the Brand page's "Use for every video" is off (use_creator)."""
+    if brand.get("use_creator"):
+        return {}
+    out = {k: v for k, v in (brand.get("roles") or {}).items() if k in ("ground", "ink", "accent") and is_hex(v)}
     cols = [c if c.startswith("#") else "#" + c for c in (brand.get("colors") or []) if is_hex(c)]
     if cols:
         by_l = sorted(cols, key=lum)
         if lum(by_l[-1]) > 0.72:
-            out["ground"] = by_l[-1]
+            out.setdefault("ground", by_l[-1])
         if lum(by_l[0]) < 0.2:
-            out["ink"] = by_l[0]
+            out.setdefault("ink", by_l[0])
         sat = sorted(cols, key=lambda c: -hls(c)[2])
         if hls(sat[0])[2] > 0.3:
-            out["accent"] = sat[0]
+            out.setdefault("accent", sat[0])
     for k in LOOK_KEYS:
         if k not in out and brand.get(k):
             out[k] = brand[k]
     if brand.get("font") and not brand.get("font_display"):
         out["font_display"] = brand["font"]
+    if brand.get("font_body"):
+        out["font"] = brand["font_body"]
     return out
 
 
@@ -193,7 +211,7 @@ def resolve_look(style, prof=None, warn=print):
     look = {"preset": "editorial", **creator_look(style)}
     if look.get("preset") == "glass" and not (style.get("look") or {}).get("preset") == "glass":
         look["preset"] = "editorial"
-    own = brand_look(brand) if not brand.get("use_creator") or brand.get("colors") or brand.get("font") else {}
+    own = brand_look(brand)
     for k in ("accent", "ground"):
         if k in look and k not in own and generic_colour(look[k]):
             warn(f"look: {k} {look[k]} is the purple-blue AI default; using the preset's")
@@ -272,7 +290,8 @@ def fill_transitions(style, warn=print):
 # The same keys as creator-teardown editplan.py PARTS: camera goes with pace, face and hook with visuals, and sound
 # is its own part (claimed by nobody in the profile, so it comes from the first creator, as every unclaimed part does).
 PARTS = {"captions": ("captions",), "pace": ("pace", "zoom", "cuts", "motion", "transitions", "camera"),
-         "visuals": ("graphics", "look", "layout", "cats", "events", "face", "hook", "per_min", "first_in_s", "gap_s"),
+         "visuals": ("graphics", "look", "layout", "cats", "events", "face", "hook", "per_min", "first_in_s", "gap_s", "behind",
+                     "cards", "card_kinds", "grade"),
          "sound": ("sound", "sfx")}
 HOME_TAKE = {"captions", "pace", "graphics", "sound"}   # the home page's four boxes (home.py TAKE)
 
@@ -298,13 +317,30 @@ def heal(style, path=None):
     return style
 
 
+SAMPLE_KEYS = ("card_kinds", "behind", "graphics", "cats", "format")   # what makes a sample style's cards its own
+
+
+def like_sample(style, handle):
+    """A style the user made themselves (own-<x>, e.g. imported from their own card-edit skill) that names a sample's
+    format (sample-<x>: own-card-edit -> sample-card-edit) but carries no card settings takes the sample's: its card
+    kinds (real pictures only), cards behind the speaker, rate, place and motion. Its own keys always win. A skill style
+    ("skill" set) takes nothing: its skill decides the cards.
+    ponytail: matched by name; a style page "format" pick would be the general way."""
+    base = re.sub(r"-\d+$", "", handle or "")
+    src = Path(__file__).resolve().parents[2] / "presets" / "styles" / ("sample-" + base[4:]) / "style.json"
+    if not base.startswith("own-") or style.get("card_kinds") or style.get("skill") or not src.is_file():
+        return style
+    sample = json.loads(src.read_text(encoding="utf-8"))
+    return {**{k: sample[k] for k in SAMPLE_KEYS if k in sample}, **style}
+
+
 def creator_style(root, handle):
     """(style, path) for one profile creator: the parts the user ticked (<h>-mine, the same file its edit-like skill
     and its corrections use) when there is one, else the whole measured <h>/style.json. (None, path) when neither."""
     d = Path(root) / "creator-teardowns"
     for p in (d / f"{handle}-mine" / "style.json", d / handle / "style.json"):
         if p.is_file():
-            return heal(json.loads(p.read_text(encoding="utf-8")), p), p
+            return like_sample(heal(json.loads(p.read_text(encoding="utf-8")), p), handle), p
     return None, d / handle / "style.json"
 
 
@@ -341,8 +377,10 @@ def answers(out, prof):
     return out
 
 
-def write_style(edit_dir, root=Path("."), out=None, src=None):
+def write_style(edit_dir, root=Path("."), out=None, src=None, as_=None):
     prof = load()
+    if as_ and as_ != "mine":   # this video's pick, over the profile in memory only
+        prof = {**prof, "creators": [] if as_ == "defaults" else [{"handle": as_.lstrip("@"), "take": ["captions", "pace", "visuals"]}]}
     styles, paths = {}, []
     for c in [] if src else prof.get("creators") or []:
         st, p = creator_style(root, c["handle"])
@@ -354,7 +392,8 @@ def write_style(edit_dir, root=Path("."), out=None, src=None):
     if src:
         if not Path(src).is_file():
             sys.exit(f"ERROR: no {src}")
-        style, paths = answers(heal(json.loads(Path(src).read_text(encoding="utf-8")), src), prof), [str(Path(src).resolve())]
+        style, paths = answers(like_sample(heal(json.loads(Path(src).read_text(encoding="utf-8")), src),
+                                           Path(src).resolve().parent.name), prof), [str(Path(src).resolve())]
         style.setdefault("handle", Path(src).resolve().parent.name)
     elif not prof.get("creators"):
         style = default_style(prof)
@@ -368,9 +407,30 @@ def write_style(edit_dir, root=Path("."), out=None, src=None):
     if clip.exists() and json.loads(clip.read_text(encoding="utf-8")).get("audio_only"):   # a podcast clip: the words are the picture
         style["captions"] = {**style.get("captions", {}), "present": True}
     out = Path(out or Path(edit_dir) / "style.json")
+    if not (as_ or src):   # only the window's pick (--as, seed_style) or --from changes the style an edit already has
+        try:
+            had = json.loads(out.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            had = None
+        if isinstance(had, dict) and (had.get("handle") or "default") != (style.get("handle") or "default"):
+            print(f"kept {out}: it is {had.get('handle') or 'default'}, the style picked for this video "
+                  "(--as changes it)", file=sys.stderr)
+            return out, had
     out.parent.mkdir(parents=True, exist_ok=True)   # start writes the style before cut makes edits/<name>/
     out.write_text(json.dumps(style, indent=1), encoding="utf-8")
     return out, style
+
+
+def picked(style, as_):
+    """None when style.json is the style the user picked for the video (the home page's as=: @handle, defaults or
+    mine), else the handle it holds instead. An as= of anything else: None (nothing to compare)."""
+    if as_ == "mine":
+        cs = [c.get("handle") for c in load().get("creators") or [] if c.get("handle")]
+        want = "+".join(cs) if cs else "default"
+    else:
+        want = "default" if as_ == "defaults" else as_[1:] if isinstance(as_, str) and as_.startswith("@") else None
+    got = (style or {}).get("handle") or "default"
+    return None if want is None or got == want else got
 
 
 def set_pairs(prof, pairs):
@@ -397,15 +457,20 @@ def demo():
         assert load()["aspect"] == "16:9" and "creators" not in missing() and "audience" in missing()
         # the real-footage test: setup finished on "use the defaults", which saved nothing, so start's
         # `missing --style` printed all 10 style ids and asked them again. Defaults are saved as answers
-        assert save_defaults() == [q for q in STYLE_QUESTIONS if q not in ("platform", "creators")]
-        assert missing(STYLE_QUESTIONS) == [] and missing(VIDEO_QUESTIONS) == ["audience", "names"]
+        assert save_defaults() == [q for q in QUESTIONS if q not in ("platform", "creators")]
+        # the video questions take their first option too, so no video asks them (the owner: "too many questions")
+        assert missing() == [] and load()["audience"] == "people curious about the topic" and load()["goal"] == "follow"
         assert load()["platform"] == "youtube" and load()["creators"] == [{"handle": "a"}], "answers kept"
-        assert save_defaults() == [] and all(q in DEFAULTS for q in STYLE_QUESTIONS)
+        assert save_defaults() == [] and all(q in DEFAULTS for q in QUESTIONS)
+        save({**json.loads(path().read_text(encoding="utf-8")), "audience": "developers", "goal": "comment"})
+        assert save_defaults() == [] and load()["audience"] == "developers" and load()["goal"] == "comment", "kept"
         # no creators (the recommended answer): the default style is written, never an exit
         save({"creators": [], "captions": {"style": "karaoke"}})
         out, st = write_style(d, out=Path(d) / "style.json")
         assert out.exists() and st["zoom"]["per_min"] == presets.ZOOM["smooth"]["zoom"]["per_min"] and st["captions"]["effect"] == "karaoke", st
         assert json.loads(out.read_text(encoding="utf-8"))["handle"] == "default"
+        assert picked({"handle": "default"}, "defaults") is None and picked({"handle": "default"}, "@sample-motion-design") == "default"
+        assert picked({"handle": "sample-motion-design"}, "@sample-motion-design") is None and picked({}, "defaults") is None
         save({"creators": [], "captions": {"on": True, "style": "creator"}})   # the recommended answer: plain white TikTok Sans
         cap = write_style(d, out=Path(d) / "style.json")[1]["captions"]
         assert cap["font_match"] == "TikTok Sans" and cap["size_pct"] < 5.5 and 600 <= cap["weight"] <= 700, cap
@@ -454,6 +519,13 @@ def demo():
     assert "accent" not in lk and lk["preset"] == "editorial" and len(w) == 2, (lk, w)
     lk = resolve_look({}, {"brand": {"colors": ["#7B61FF", "#FFFFFF", "#111111"], "font": "Inter"}}, warn=w.append)
     assert lk["accent"] == "#7B61FF" and lk["ground"] == "#FFFFFF" and lk["font"] == "Inter", lk   # the user's own brand wins
+    # a BRAND.md kit (brandkit.py): its roles beat the lightest / most saturated rule, font_body is the body font
+    kit = {"colors": ["#F8F5F0", "#E5DCC7", "#308DED", "#FA8A45", "#1B1918"], "font": "Suisse Neue", "font_body": "FK Grotesk Neue",
+           "roles": {"ground": "#E5DCC7", "accent": "#FA8A45"}}
+    lk = resolve_look({}, {"brand": kit}, warn=w.append)
+    assert (lk["ground"], lk["accent"], lk["ink"]) == ("#E5DCC7", "#FA8A45", "#1B1918"), lk
+    assert lk["font"] == "FK Grotesk Neue" and lk["font_display"] == "Suisse Neue", lk
+    assert brand_look({**kit, "use_creator": True}) == {} and "accent" not in resolve_look({}, {"brand": {**kit, "use_creator": True}}, warn=w.append)
     lk = resolve_look({"look": {"accent": "#E5482C"}}, {"avoid": {"colors": ["#E04A2E"]}}, warn=w.append)
     assert "accent" not in lk
     lk = resolve_look({"look": {"preset": "poster-green", "font_display": "Archivo"}}, {}, warn=w.append)
@@ -484,6 +556,19 @@ def demo():
         st = json.loads((Path(d) / "edits" / "v" / "style.json").read_text(encoding="utf-8"))
         assert r.returncode == 0 and st["source"] == [str(cs.resolve())] and st["captions"]["size_pct"] == 6, (r.stderr, st)
         assert st["handle"] == "alice" and f"from {cs.resolve()}" in r.stdout, r.stdout
+        # one video's style pick (the home page's as=): that style for this edit, profile.json untouched
+        before = (Path(d) / "profile.json").read_bytes()
+        for pick_, want in (("@alice", "alice"), ("defaults", None)):
+            r = subprocess.run([sys.executable, __file__, "style", "edits/w", "--as", pick_], capture_output=True, text=True,
+                               env=env, cwd=d)
+            st = json.loads((Path(d) / "edits" / "w" / "style.json").read_text(encoding="utf-8"))
+            assert r.returncode == 0 and (st.get("source") == [str(cs.resolve())] if want else "source" not in st), (r.stderr, st)
+            assert (Path(d) / "profile.json").read_bytes() == before, "a video's style pick never changes the profile"
+        # prep (visual-prep, clip-editor) runs `style EDIT` with no --as: the picked style stays (QA round 4)
+        subprocess.run([sys.executable, __file__, "style", "edits/w", "--as", "@alice"], capture_output=True, env=env, cwd=d)
+        r = subprocess.run([sys.executable, __file__, "style", "edits/w"], capture_output=True, text=True, env=env, cwd=d)
+        st = json.loads((Path(d) / "edits" / "w" / "style.json").read_text(encoding="utf-8"))
+        assert r.returncode == 0 and st["handle"] == "alice" and "kept" in r.stderr, (r.stderr, st)
     # the parts the user ticked (<h>-mine) win over the whole study; an old home-page -mine gets her card motion and
     # layout back; camera, face, hook and sound reach the blend (they were dropped before)
     with tempfile.TemporaryDirectory() as d:
@@ -499,6 +584,13 @@ def demo():
         b = blend({"h": st}, [{"handle": "h", "take": ["captions", "pace", "visuals"]}], {})
         assert b["camera"]["pan_per_min"] == 4 and b["sound"]["sfx_per_min"] == 2 and b["graphics"]["entrances"], b
         assert creator_style(d, "nobody")[0] is None
+        # a user's own card-edit style with no card settings takes the sample Card edit's; its own keys win
+        own = like_sample({"handle": "own-card-edit", "cards": {"per_min": 15}}, "own-card-edit")
+        assert "text" not in own["card_kinds"] and own["behind"] and own["graphics"]["per_min"] and own["cards"] == {"per_min": 15}, own
+        assert like_sample({"x": 1}, "own-50-50") == {"x": 1} and "card_kinds" not in like_sample({}, "card-edit")
+        assert like_sample({"skill": "my-edit"}, "own-card-edit") == {"skill": "my-edit"}   # a skill style: its skill decides
+        st = blend({"own-card-edit": own}, [{"handle": "own-card-edit", "take": ["captions", "pace", "visuals"]}])
+        assert st["card_kinds"] == own["card_kinds"] and st["cards"] == {"per_min": 15}, st
     print("profile ok")
 
 
@@ -521,7 +613,7 @@ def main():
         print("\n".join(missing(group)) or "(all answered)")
     elif a == ["defaults"]:
         new = save_defaults()
-        print(f"saved the defaults for {', '.join(new)} -> {path()}" if new else "(all style questions answered)")
+        print(f"saved the defaults for {', '.join(new)} -> {path()}" if new else "(all questions answered)")
         my_style()
     elif len(a) >= 2 and a[0] == "set":
         pairs = [(a[1], a[2])] if len(a) == 3 and "=" not in a[1] else [x.split("=", 1) for x in a[1:]]
@@ -535,8 +627,8 @@ def main():
             my_style()
     elif len(a) >= 2 and a[0] == "style":
         flag = lambda k: a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else None
-        out, style = write_style(a[1], out=flag("--out"), src=flag("--from"))
-        print(f"{out}: {style['handle']}, " + (f"from {style['source'][0]}" if flag("--from") else
+        out, style = write_style(a[1], out=flag("--out"), src=flag("--from"), as_=flag("--as"))
+        print(f"{out}: {style.get('handle') or 'default'}, " + (f"from {style['source'][0]}" if flag("--from") else
                                               f"parts from {style['blend']}" if style.get("blend") else
                                               "no creator: the default style (smooth zooms, a move at least every 5 s, 3-word captions)"))
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

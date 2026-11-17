@@ -3,7 +3,9 @@
 Every render is handed over on one local page, never as a file path alone: the cut (cut skill), the
 styled edit (style-edit), each clip (clips) and a product video (product-video). The user watches it,
 pauses, and leaves a note at the moment. Claude reads the notes, fixes, renders again and opens the
-next round on the same page. This is after the render. The live preview (`preview.py`) is before it.
+next round on the same page. The stills before the render are Claude's own check, never a round on the page: the cut's Approve
+means make the edit (SKILL.md step 5). `round --stills` still works for a user who asks to see the frames first.
+The live preview (`preview.py`) is only for a user who asks to move cards by hand.
 
 Script: `${CLAUDE_PLUGIN_ROOT}/lib/ai_editor/review.py` (stdlib), page `review.html` beside it.
 `review.py demo` self-checks. Mac, Windows and Linux: it opens the default browser.
@@ -22,8 +24,12 @@ python3 "$R" edits/<name> wait       # run in the background: it exits when the 
 ```
 
 (`py` instead of `python3` on Windows.) Tell the user in one line that the page is open: watch,
-pause, add a note, then **send notes** or **approve**. Then wait for `wait` to exit. Do not ask in
+pause, add a note, then **Submit feedback to Claude** or **approve**. Then wait for `wait` to exit. Do not ask in
 the question box meanwhile.
+
+**In the Claude desktop app** (`CLAUDE_CODE_ENTRYPOINT=claude-desktop`), run `wait` with the Bash tool's
+`run_in_background` and end your turn: the app wakes you with its output when the user sends. Start it again the
+same way after every `round`. Never run it in the foreground there. `wait` and `round` print this as a `DESKTOP:` line.
 
 `wait` prints `SEND` or `APPROVE`, then every note of the round:
 
@@ -76,13 +82,13 @@ refuses while stopped. Send and approve are refused while Claude has the changes
 
 Review notes flow into the user's taste (memory) and, when marked for everyone, to the maintainers.
 
-1. Pick the notes that are preferences: "captions too small", "too many zooms". Leave out one-off
-   fixes ("cut the 'um' at 0:12"). Write each as a general rule, as the taste skill does.
-2. If any, ask the scope ONCE for the whole batch in the question box: `My style (Recommended)` /
-   `Just this video` / `Would help everyone`. When `wait`'s LEARN line names a creator's style, put
-   `This style (@handle) (Recommended)` first (`--scope this-style`: that style's overrides and its
-   `edit-like-<handle>` skill).
-3. Run `learn`. One `--rule` per preference note; add `key=value` when a taste setting maps:
+1. Only the notes the user ticked "Keep as a rule" on the page become rules (`wait` marks them
+   `[keep as a rule for <style>]`, and its `LEARN:` line names them). Save them with no question: the
+   tick is the answer. Every other note is a one-off fix. Never ask a scope or "save as a rule?"
+   question about a note the user did not tick. Nothing ticked: `learn --none`.
+2. Name a style the way the page does (`LEARN:` gives it: "50/50", "My style"), never its folder
+   or `@id` (`@sample-50-50`).
+3. Run `learn`. One `--rule` per ticked note; add `key=value` when a taste setting maps:
 
 ```bash
 python3 "$R" edits/<name> learn --scope style --rule 2 captions "Captions bigger" captions.size_pct=6 --rule 4 visuals "Logos stay small"
@@ -98,22 +104,42 @@ issue as the taste skill does (`taste.py issue`). `round` lists notes not learne
 
 The edit's approve (or the cut's, after `final`) ends the video. Its `LEARN:` block replaces the one
 above: it lists every note of the session with your replies, and the page shows "Teach <style> from
-this video" with "Claude is reading your notes...". Turn them into at most 6 one-line rules
-("Captions one size smaller", "Fewer zooms in the first 5 s"), leaving out one-off fixes, and post them:
+this video" with "Claude is reading your notes...". It also sums up the user's hands-on edits on the page
+(every move, resize, font, caption, cut and sound change is a row in `corrections.jsonl` with `from` and `to`;
+`edit_patterns` keeps only 2+ alike edits or a changed look setting), one line each, like "moved 4 of 5 cards up
+by about 12% of the frame [visuals]" or "made captions 19% bigger (size 3.6 -> 4.3) [captions] [set
+captions.size_pct=4.3]". Turn notes and edits into at most 8 one-line rules ("Captions one size smaller",
+"Fewer zooms in the first 5 s"), leaving out one-off fixes; copy a given `[set ...]` into the rule's `set` as
+it is, so the next draft changes (the card shows "Sets caption size to 4.3" under it). Post them:
 
 ```bash
 python3 "$R" edits/<name> learn --propose '[{"rule": "Captions one size smaller", "section": "captions", "set": "captions.size_pct=4.5"}]'
 ```
 
-`[]` when none is about the style; `set` only when a taste setting maps. Run `wait` again. The user
-ticks rules and presses Update my style (or Not now). `wait` prints the ticked rules; then
+`[]` when none is about the style; `set` only when a taste setting maps; `to` on each rule: where it belongs, an
+id from the LEARN prompt's list (this video's style, My style, a style, or a skill `skill:<name>`). Run `wait`
+again. The user ticks rules, changes any pick, and presses Save (or Not now). `wait` prints the ticked rules; then
 `learn --done` saves them with `styleskill.learn` into the style the edit used (one creator style,
-else My style) and the page says "Saved to <style>. Next video uses it." No notes all session: the
-page says so and LEARN asks nothing. Round 1 of the user's first 3 videos also shows a one-time line:
+else My style) and the page says "Saved to <style>. Next video uses it." No notes or edits all session:
+the page says so and LEARN asks nothing.
+
+Each draft then lists the rules it used: taste.py records the rule ids each run handed over
+(`rules-applied.json`: plan.py and the cut's settings, `taste.py show --edit` for word rules), `round` puts them
+on the round's data, and the notes panel shows "This draft used N of your rules" with each rule, where it lives,
+what it set, and Turn off (`taste.py off <id>`: kept, its setting and taste.md line come out; Turn on puts them back). Round 1 of the user's first 3 videos also shows a one-time line:
 their first videos teach it their style (dismissed for good with Got it; count in `ui.json`).
 
 With no `wait` running the page says Claude is not listening, and notes still save. The next
 `wait` returns at once with them.
+
+## Which Claude gets the notes
+
+Every `review.py` command (and `scene.py` ops) records its session in `review.json` `claude.last`
+(`session`, `host_session`, `kind` desktop, terminal or other, `at`, `by`). A session that ran `wait` or `round`
+keeps it against other sessions' other commands. Notes go to the `wait` that is listening; only the newest `wait`
+on a video listens (an older one prints `STOPPED LISTENING` and exits). With none listening: a Terminal Claude is
+typed into or resumed as before; a desktop session is never replaced by a Terminal one. The top bar says the desktop session is not listening, with **Open the desktop app** (and **Start a new Claude**
+in the more menu) (`claude.how` = `desktop-idle`). The top bar always says where notes go, with the session's first 8 characters.
 
 ## After send: fix, show the work, open the next round
 
@@ -141,13 +167,40 @@ answers 409); a change then is a new note or **fix it anyway**.
 The page has a **Stop** button while Claude works. When the user presses it, the round's notes open
 again (queued notes join them) and the next `status` exits 3 with `STOPPED`: stop the work, say so in one line, run `wait`.
 
-Answer every note, then open the round with the new render:
+Answer every note, then open the round with the new render. The answer goes in `--reply`, never in `status`:
+a `status` line is work in progress, not an answer to a note.
 
 ```bash
 python3 "$R" edits/<name> resolve 1 fixed --reply "pause is 0.10 s now" --new-t 2.4
 python3 "$R" edits/<name> resolve 2 wontfix --reply "<why>" --new-t 8.0
-python3 "$R" edits/<name> round --video edits/<name>/cut.mp4
+python3 "$R" edits/<name> round --video edits/<name>/cut.mp4 --changed "Captions one size smaller"
 ```
+
+**A scene draft** (`wait` prints `SCENE:`): every note is answered on the scene, as the `SCENE:` block says:
+`scene.py show --at <t>` to see what is there, `scene.py add` / `ops` / `cards` with `--why` (each one change on the
+page, marked Claude, undoable), `resolve`, then `round --scene`. No plan, no render: a picture is an image item, an
+animation a video item with alpha (VP9 WebM), text a text item, a sound an audio item, a zoom scale keys on the
+footage clip. A note marked `[t1]` is on that version: add `--alt t1` to each scene.py command and to `round --scene`.
+Every draft on the edit is a scene; the table below is for the stills sheet, which still goes through plan.json.
+
+What each kind of note changes, so the fix survives the next re-plan (plan.py rewrites plan.json, so never
+hand-edit plan.json alone):
+
+| The note | Change it in | Then |
+|---|---|---|
+| a caption word is wrong | `overrides.json` `words` (preview.py), or the word in captions.json | plan, stills, render |
+| bigger / smaller captions, caption colour | the taste setting (`captions.size_pct`, ...) for this video or the style | plan, stills, render |
+| cut this pause, keep this bit, cut these words | the cut skill: spans.json / keep.json, rebuild, render, verify | style-edit again on the new cut |
+| a card: swap, remove, bigger, move | overlays skill: `plan.py beat` (visuals.json, images.json) | capture if new, plan, patch render |
+| no zoom here | `plan.py beat edits/<name> zoom@7.2 --drop` (kept in overrides.json) | plan, render |
+| quieter / louder music | `sfx.py music edits/<name> --under-db N` | plan, render |
+| a motion clip: colour, words | motion skill `note` | plan, render |
+| the title | the `title` beat in visuals.json (`plan.py beat`) | plan, render |
+
+Every `--reply` is one plain line saying what you did ("Swapped it for the notion.so page"), never "done".
+`--changed` (repeat it) lists anything you changed that no note asked for. The page shows both under
+**Changed in this draft**, with what the files themselves say changed (cards swapped, removed, added or
+bigger, zooms, caption look and words, the title, the music, cut words), each one a link to its moment.
 
 A note resolved `fixed` turns green on the next round ("Done in round N: <reply>"); `wontfix` turns grey with the reply. `--new-t` pins the note on the new render's timeline (a cut moves later moments). `wontfix` shows as
 **left as is** with the reply as the reason; the user can press **fix it anyway**, which comes back
@@ -171,6 +224,15 @@ tab follows the new round by itself; `round` never opens another.
   `round --stage edit --video edits/<name>/render.mp4 --transcript edits/<name>/words.json --plan edits/<name>/plan.json`.
   Approve there finishes the video. Stop the background `serve`.
 
+## Going back
+
+The **Drafts** tab plays any round at the same moment, compares two side by side, and has **Go back to
+this draft** on earlier rounds of the open stage. It needs no Claude: review.py puts that round's files
+back (`review/snap-<stage><n>/`: plan.json, spans.json, visuals.json and the other top-level .json/.txt, and
+`.sfx/music.wav`, and every picture and clip its plan.json shows) and its render (`cut.mp4`, `render.mp4`), and opens them as a new round, "Back to draft N".
+The user's unsent notes move onto it. The next `wait` says `this round is round N again`: fix from those
+files. In the terminal, "go back to round 2" is `python3 "$R" edits/<name> back 2`.
+
 ## Several videos in one round
 
 Both shapes of one edit, or every clip of a long video, go on one page as tabs over the player:
@@ -191,7 +253,7 @@ The cut stage shows the transcript beside the video: every word, cut words and r
 through, the line playing now highlighted (built from `decisions.json` and `words.raw.json` when they
 add up to the video). The timeline is split at the cut points, or at `chapters.txt` on the edit, and
 the edit adds Cards / Zooms / Captions tracks from `plan.json`. A missing file leaves that part out.
-**Compare** plays an earlier round (or another version) beside this one, in sync. The **Rounds** tab
+**Compare** plays an earlier round (or another version) beside this one, in sync. The **Drafts** tab
 replays every earlier render. The page follows the system's light or dark setting; the switch beside
 the help button picks one and the browser remembers it. The timeline has a pin per note, and last round's notes
 pinned where `--new-t` put them. A vertical render gets a **safe zone** button (`z`) that shades

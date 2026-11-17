@@ -1,6 +1,6 @@
 ---
 name: taste
-description: Remembers how the user likes their videos edited, so they never give the same correction twice. Saves every correction or preference about an edit (the cut, captions, visuals, sound, layout) into ~/.ai-video-editor/taste.md as a plain rule, and into taste.json when it maps to a setting the scripts read (pause length, fillers, caption size, words per caption, zooms, sound, layout), deduplicated, scoped to every video or just this one, and counted each time it is applied so `report` shows what it learned; one that would help everyone goes to the maintainers. Every other AI editor skill reads both before it starts. Use whenever the user reacts to an edit ("too slow", "captions are too small", "fewer zooms", "I hate the whoosh", "that's perfect, keep it like that"), and when they ask "what do you know about my taste", "show my settings", "forget that rule" or "are you learning". Also learns how they cut from a raw take and their posted version ("I already edit by hand", "learn from my edit").
+description: Remembers how the user likes their videos edited, so they never give the same correction twice. Saves every correction or preference about an edit (the cut, captions, visuals, sound, layout) into ~/.ai-video-editor/taste.md as a plain rule, and into taste.json when it maps to a setting the scripts read (pause length, fillers, caption size, words per caption, zooms, sound, layout), deduplicated, scoped to every video or just this one, and counted when applied; one that would help everyone goes to the maintainers. Every other cooked. skill reads both before it starts. Use whenever the user reacts to an edit ("too slow", "captions are too small", "fewer zooms", "I hate the whoosh", "that's perfect, keep it like that"), and when they ask "what do you know about my taste", "show my settings", "forget that rule" or "are you learning". Also learns how they cut from a raw take and their posted version ("I already edit by hand", "learn from my edit"). Not for a finished video's notes as a batch (skill-improver).
 license: MIT
 compatibility: Python 3.9+, standard library only. Runs from the full ai-editor plugin folder (uses its lib/).
 ---
@@ -31,8 +31,11 @@ replaces them. Everything the user teaches goes in the files above.
 2. Scope. After every correction, ask in the question box: "Is this about this video, your style, or
    would it help everyone?" with the options `My style (Recommended)`, `Just this video` and
    `Would help everyone`. When the edit used a creator's style (`edits/<name>/style.json` has a
-   `source`), add `This style (@handle)` first, as the recommended one. Skip the question only when they already said it ("always", "just this one").
+   `source`), add `This style (<its name>)` first, as the recommended one, by the name the home page shows ("50/50"),
+   never its folder or `@id`. Skip the question only when they already said it ("always", "just this one").
    `Would help everyone` saves it to their style too, then step 6.
+   Notes sent from the review page never get this question: only the ones the user ticked "Keep as a
+   rule" become rules, saved without asking (style-edit `references/review.md`).
 3. Save it with `add`, with the setting when one maps (table below) and the edit it was said on:
 
 ```bash
@@ -53,7 +56,7 @@ python3 "$S/taste.py" add captions "Captions smaller" --set captions.size_pct=4.
 
 | they say | `--set` |
 |---|---|
-| cut is too slow / too rushed / too tight | `cut.max_pause=` (default 0.15 s; slower 0.25, faster 0.12) |
+| cut is too slow / too rushed / too tight | `cut.max_pause=` (default 0.15 s; slower 0.25, faster 0.12); on a 16:9 YouTube video `cut.max_pause_wide=` (default 0.30 s) |
 | captions too small / too big | `captions.size_pct=` (cap height, % of frame height) |
 | more / fewer words on screen | `captions.words_per_caption=` |
 | captions higher / lower | `captions.y_pct=` |
@@ -102,12 +105,12 @@ python3 "$S/taste.py" report
 Each rule with times applied, in how many edits, corrections, and the last edit where it
 was said again after it was applied. Rules from review-page notes (`review.py learn`) say so.
 On the final approve the review page offers the session's notes as rules to tick, saved into the
-edit's style (`review.py learn --propose` / `--done`; style-edit's `references/review.md`).
+edit's style (the skill-improver skill: `review.py learn --propose` / `--done`).
 Show it on "what have you learned", "are you learning", or after a regression.
 
 ## Before any edit
 
-Every AI editor skill starts by reading the taste for the edit it is on:
+Every cooked. skill starts by reading the taste for the edit it is on:
 
 ```bash
 python3 "$S/taste.py" show --edit edits/<name>

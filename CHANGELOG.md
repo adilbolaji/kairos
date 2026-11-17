@@ -2,7 +2,803 @@
 
 What changed for every user, newest first.
 
-## Unreleased
+## ai-editor 2.7.52, creator-teardown 2.7.52 (2026-11-13)
+- A new video no longer lands on a Claude that is still working on another one. Before, a Claude in the middle of a render or a long round looked free after 15 minutes, so it took the next new video too and both projects clogged one session. Now anything written in an edit in the last hour counts as busy, and the new video gets a Claude of its own.
+
+## ai-editor 2.7.51, creator-teardown 2.7.51 (2026-11-13)
+- A video clip's sound wave fills the clip, centred, until its frames are ready (or when there are none). Before, it sat in a thin strip at the bottom under an empty band.
+- Sound waves draw on a loudness scale like CapCut's, so speech fills the clip instead of a thin line.
+- Delete to the playhead and Delete from the playhead (Q and W) follow your keyboard shortcuts; change them under Keyboard shortcuts.
+- Frames on the timeline come in about 4 times faster on long videos (a 10-minute draft: 11 s instead of 48).
+
+## ai-editor 2.7.50, creator-teardown 2.7.50 (2026-11-13)
+- Claude keeps your edits. When a new draft comes in, the timeline is built again from it, so everything in the draft is on the timeline, and every change you made on the last one (a move, a resize, a trim, a delete, something you added) is put back on top. Claude's change wins only on something it was asked to change. Claude is also told never to delete or rebuild the timeline.
+- Before, a new rendered draft could leave the timeline on the old draft's video, so the new draft's texts, cards and sounds were missing from it.
+- Sound effects that came from a full file path, and the red X stamp, are now items on the timeline. They used to be left out.
+- Duplicate this timeline (in the ⋯ menu) copies the timeline on screen, with all your edits, into a new version and opens it. Changing the copy leaves the original as it was.
+- Changing the speed of a clip keeps its footage: 2x makes it half as long. On the main video, everything after it moves up and the captions are retimed to match.
+
+## ai-editor 2.7.49, creator-teardown 2.7.49 (2026-11-13)
+- The timeline works like CapCut's. It runs the whole width of the window under the panels, the video and the notes, and a bar above it drags to make it taller or shorter.
+- One toolbar on top of the timeline: undo, redo, split, delete to the playhead (Q), delete from the playhead (W), delete, add Text, add Audio, add a Track, and the zoom on the right.
+- Clips show what is in them. A video shows its frames over its sound wave (a silent clip is frames only), a picture shows itself, and the rows for footage, pictures and sound are taller than text rows. Track rows start with an icon for their kind.
+- Clips are solid blocks in one colour per kind. The picked clip gets white grips on both ends to drag, and hovering a clip shows its grips.
+- Properties has its own column beside Media, Text, Captions or Sounds, so picking something never swaps out the panel you were using. Media, Text, Captions and Sounds always open when clicked (× closes them). Properties opens and closes from its rail button or its ×.
+- The video no longer jumps up while you work.
+
+## ai-editor 2.7.48, creator-teardown 2.7.48 (2026-11-12)
+- Click a keyframe diamond on a clip and the playhead jumps to it, with that keyframe open in Properties. Before, only the diamonds in the rows under the clip did this.
+- Zoomed-in footage shows all its handles. A box bigger than the frame draws past it, over the stage, and its corner and rotate handles move in to the edge you can see, so you can always drag to resize or rotate.
+- Every number in Properties (scale, position, rotation, opacity, size) changes when you drag across it, left or right, like CapCut. Shift for bigger steps. A click without a drag still types in it.
+
+## ai-editor 2.7.47, creator-teardown 2.7.47 (2026-11-11)
+- Text is added the CapCut way. The Text button opens a Text panel: a big Add text button, then every look as a large tile drawn in its look (plain, white box, black box, pill, bold outline, soft shadow, highlight, white card, a Comment "WORD" box, a name label, a big title). Click a tile to add it at the playhead, or drag it onto the video or onto the timeline to put it there.
+- A new text starts with the caret in it, ready to type. Double-click any text on the video to type in it: Enter is a new line, Esc or a click away finishes.
+- Properties has a Style section like CapCut's: text colour, then Stroke, Background and Shadow, each with a switch, colour swatches and sliders (stroke width; background opacity, roundness and padding; shadow opacity, blur, distance and angle). The video changes while you drag, and letting go is one undo. A look tile sets these rows, and changing a row afterwards keeps the rest. Text shadows now show in the player and the export.
+- New things never land on another kind of track or on top of a clip. A text goes on a free text track, a picture or video on a free picture track, a sound on a free sound track, or a new track of that kind just above the others. Dropping onto a row puts it there only when that spot is free.
+- Copy and paste anything on the scene: Cmd+C copies the picked items (several at once, keeping their timing and rows), Cmd+V pastes them at the playhead, Cmd+D duplicates right after, Cmd+X cuts. Right-click a clip for Copy, Paste, Duplicate and Delete. Pasting into another video copies the files it needs into that video. A screenshot on the clipboard pastes as a picture.
+
+## ai-editor 2.7.46, creator-teardown 2.7.46 (2026-11-10)
+- Text with a box over two or more lines looks like Instagram's text box: one rounded box per line, every line centred with the same padding, the lines touching cleanly with smooth inside corners. No line cuts into the one above any more.
+- Properties works like CapCut's panel: tabs per kind (Text | Animation, Video | Audio | Animation | Speed, Audio | Speed), text looks as picture tiles (plain, outline, white box, black box, block, shadow), fonts shown in their own font, colour swatches, animations as tiles that play on hover with one duration slider, sliders with the number beside them for size, scale, opacity, rotation, volume and speed (plus 0.5x to 2x buttons). Width, height and the extra look settings sit under Advanced; timing sits at the bottom, folded.
+- Sound rows are taller with a white volume line always showing: drag the line, or drag the waveform up or down, to turn a clip up or down, with the dB showing. Drag sideways first to move it.
+
+## ai-editor 2.7.45, creator-teardown 2.7.45 (2026-11-09)
+- Turn a clip's sound up or down on the timeline. Every clip with sound has a volume line across it: drag it up or down and you hear the change as you drag. A label shows the level in dB, and it snaps back to 0 dB, the sound as it was.
+- Boost up to +12 dB, in the player and in the export. Down to silence at the bottom.
+- Video clips show their waveform too, and it grows and shrinks with the volume.
+- With several clips picked, dragging one line moves them all by the same dB.
+- Properties shows the volume in dB with the same range.
+
+## ai-editor 2.7.44, creator-teardown 2.7.44 (2026-11-09)
+- Notes reach the Claude that last worked on the video, in the Claude desktop app too. A desktop session listens in the background and wakes up the moment you press Submit feedback to Claude.
+- The top bar says where your notes go: your desktop session, your Terminal Claude, or a new Claude, with the session's short id and whether it is listening, working or not listening.
+- A desktop session that isn't listening never gets a Terminal Claude opened in its place. The top bar says so, with Open the desktop app; Start a new Claude is in the ⋯ menu.
+- Only one Claude listens on a video. A newer one takes over and the older one stops.
+
+## ai-editor 2.7.43, creator-teardown 2.7.43 (2026-11-06)
+- Add audio in the editor. The Sounds panel lists your sounds, the ones you picked for a moment first. Play one to hear it, search, then Add puts it at the playhead or drag it onto the timeline. It goes on the first audio track free there, or a new one.
+- Your own files. + Audio opens a file picker for mp3, wav, m4a, aac, flac, ogg, opus, or a video whose sound you want. Dropping an audio file from Finder on the timeline adds it where you drop it; on the video, at the playhead. A long song stops at the end of the video.
+- Every sound is copied into the edit, so the export has it on any Mac.
+- Audio clips show their waveform. Move, trim either edge, Alt-drag to slip, split and delete them like any clip. Drag a top corner to fade in or out. Volume and fades are in Properties, and each track mutes.
+- What you add is heard at once in the player and in the export.
+
+## ai-editor 2.7.42, creator-teardown 2.7.42 (2026-11-06)
+- Split and delete work everywhere. S or Cmd+B splits the picked clip at the playhead, or with nothing picked the video under it. Delete or Backspace takes out the picked clip, or the one under the mouse once you move onto it, and the gap closes. Split and Delete buttons sit beside the timeline zoom. Each is one undo.
+- Keys no longer stop after you type in Properties. Clicking a clip or the video lets go of the field, so the next pick shows its own settings and S and Delete work.
+- A split keeps the zoom. Both parts hold the picture exactly where it was.
+- Keyframes you can see. A picked clip opens a lane under its track with a row per animated setting and a diamond per keyframe, the AI's zooms included. Click a diamond to go there and see it in Properties, drag it to move it, press Delete to remove it, and pick its ease (linear, ease in, ease out, ease in and out, hold). Properties opens if it was closed. The diamond beside a field adds a keyframe; a keyed field shows in yellow. Scale is now a field.
+- The AI's cuts are easy to find. A yellow tick per cut on the ruler at any zoom, with what was taken out and Bring back on hover. The Video row's list button shows every cut with its time, reason and words. Up and Down jump between cuts.
+- No black strip down the side. Footage the house centre step slid over is zoomed just enough to fill the frame, and scenes already made heal the first time they open. New scenes zoom about each zoom's own point, as the render does.
+
+## ai-editor 2.7.41, creator-teardown 2.7.41 (2026-11-06)
+- The Properties panel closes. Its × hides it and the video gets the room; picking something keeps it closed, so the video never jumps. Properties in the left rail opens it again, and so does any tool there. It remembers which way you left it.
+
+## ai-editor 2.7.40, creator-teardown 2.7.40 (2026-11-05)
+- Scenes. A cooked. edit now opens as a scene: the footage, every text, picture, card, caption and sound is its own item on its own track, drawn the same way on the page and in the export.
+- Every element movable. Press on anything on the video to move it, drag a handle to resize or rotate it, crop a picture or a clip, and trim or slide it on the timeline. Its settings open on the left.
+- AI cuts as clips you can drag back. Each piece the AI kept is a clip of your raw take. A thin yellow line marks each cut: hover it to see what was taken out and why, and press Bring back, or drag a clip's edge out to get the words back. Everything after it moves with it.
+- Export from scenes. Export renders the scene exactly as you see it, with Show in Finder and Download.
+- Trial reels and other versions get the full timeline. Each version is its own scene: move, trim and export it like the main draft, with its own undo. The export carries the version's name.
+- Resize like Canva. The handles sit on the element as you see it, even while the footage is zoomed. A corner keeps the opposite corner still (Alt resizes from the centre) and keeps a picture's, clip's or card's shape (Shift frees it). A text's corner scales its words and box; its side changes the wrap. Edges snap to the centre and other items while you resize.
+- Nothing stops at the reels safe zone any more. Moves and resizes go anywhere on the frame.
+- A click on empty space picks nothing: the black around the video, an empty timeline row, or the footage while something else is picked. Picking no longer highlights a text's words.
+- One editor for every video. Every draft opens in the scene editor by itself, a cooked. edit or a finished MP4 from another skill, and everything in it moves. A finished MP4 is one clip you can move, trim and crop, with the texts, sounds and cuts you already made on it kept as their own items.
+- Claude's work arrives as elements. When you send notes on a draft, Claude answers them on the scene: a screenshot is a picture, an animation is a clip with a see-through background, a text is a text, a sound is a sound. Each one shows up on the page within a few seconds, with no new render, and you can drag, resize, trim or delete it like anything else.
+- See what Claude changed. Its items carry a small Claude mark on the timeline until you touch them. The notes panel lists Claude's changes, each with Undo and Redo, and Cmd+Z takes a whole Claude change off in one step while your own edits since stay.
+- Claude edits trial reels too. A note on a version is answered on that version's own scene, with its own list of Claude's changes and its own undo.
+
+## ai-editor 2.7.39, creator-teardown 2.7.39 (2026-11-05)
+- Export. Edit, then press Export: it renders exactly what the page shows and saves the video, with Show in Finder and Download. No feedback to Claude, no approve, and it works while Claude is busy (it exports what you see now). Exports also go to your library's exports folder, and home shows when a video was exported.
+- Drag on the video like Canva. Press on a text or a picture and drag it straight away; a click picks it, a double-click types. Texts win over the picture under them; Cmd-click reaches the picture. Bigger handles with their own cursors, corners that never hide under another item, and the video no longer jumps while you drag.
+- A text that is already in the video picture shows as "In the video" instead of a second copy you could drag. Sounds already mixed in are not played twice.
+
+## ai-editor 2.7.38, creator-teardown 2.7.38 (2026-11-05)
+- Ripple. A magnet on the Video lane (on by default) takes a cut piece out of the timeline and pulls everything after it left, as the video will play. A join mark sits where pieces meet: double-click it or press Delete on it to bring the piece back. Cuts now come out of cooked.'s own drafts too, by themselves.
+- One undo for everything. Every hand edit undoes and redoes, deleting a picture too, and the button says what it will undo.
+- Editor keys: Space, J/K/L, a frame or a second at a time, jump between edges, copy, paste and duplicate at the playhead, pick the whole lane, Q and W trim to the playhead.
+- Your own shortcuts. Press ? to see every key and change any of them: click a key, press the new one. It warns when a key is taken and offers to swap. CapCut and Premiere Pro / Resolve presets, Reset and Reset all, and the same editor in home Settings. Saved once for every video.
+- Properties. Pick anything and its settings open on the left: text position, rotation, opacity, alignment, animation and text colour; picture position, scale, rotation and opacity; sound volume, fades, trim and mute. Several picked show what they share.
+- Handles on the video. A picked text or picture moves, resizes and rotates right on the video, snapping to the centre, other items and the reels safe zone. Alt-drag copies it, arrows nudge it.
+- Brand kit. A Brand page on home: import your BRAND.md, edit it there, or let Claude make one from your website. Every edit uses your colours, fonts, logo and voice.
+
+## ai-editor 2.7.37, creator-teardown 2.7.37 (2026-11-05)
+- Every draft edits live, not only cooked.'s own plan renders. A finished video from any skill plays in the live player with your texts, sounds and lanes on top, so a change shows at once.
+- Hand edits on those drafts go into the video by themselves: texts, sounds and video cuts render onto the draft in the background, the cut pieces come out, and nothing becomes a note for Claude. The draft Claude made stays as the base, so nothing is drawn twice.
+- A cut piece plays without it straight away, and its toast says so.
+- Teach your styles and skills from any note, any round. "Make this a rule" on a note saves it straight to this video's style, My style, another style or one of your skills (trial reels, talking head and the rest), with Undo.
+- New style from this video sits in the video page's menu at any time, and home's New style can start from a video.
+- After the final approve, the rules card opens over the video. A "Rules to review" button reopens it, and home lists every video with rules waiting.
+- If no Claude is running for the video, cooked. reads your notes itself in the background, so the card never sits on "Claude is reading your notes".
+
+## ai-editor 2.7.36, creator-teardown 2.7.36 (2026-11-03)
+- The timeline has lanes. Images, Text and Sounds each get a lane per overlap, so nothing sits on top of anything else. Drag an item up or down to move it to another lane, or below the last one to make a new lane. A later lane draws on top in the video.
+- Each lane has hide (mute for sounds) and lock. A hidden lane leaves the video and comes back when you show it. A locked lane cannot be picked or moved.
+- Moves and trims snap to the playhead, to every other item's edges and to caption words, with a yellow line and the time. Hold Cmd to drag freely.
+- Shift-click picks several texts, images or sounds. Drag one to move them all, or press Delete to remove them all. Each is one undo.
+- The Support cooked. link lets you choose how much to give.
+
+## ai-editor 2.7.35, creator-teardown 2.7.35 (2026-11-03)
+- Support cooked. cooked. stays free, and a Stripe link (pay what you want) now sits in the sidebar and in Settings. After you have finished 2 videos, one popup asks once: Not now asks again in 30 days, Don't ask again never does. The repo has a Sponsor button too.
+
+## ai-editor 2.7.34, creator-teardown 2.7.34 (2026-11-03)
+- Songs on the timeline edit like CapCut. Drag either edge to trim (the handles show on hover), drag the middle to move, and Alt-drag to slide which part of the song plays. Press Cmd+B or Split in its box to split it at the playhead, then Delete cuts a piece away. Every step undoes, volume too, and it goes into the video by itself.
+- A song baked into the draft keeps its name and its handles.
+- Text on the video clicks and drags again in live mode: its click target had been hidden, so a click picked the picture under it. A text with the cursor in it drags when you press and move, and a plain click still places the cursor. A picked text sits over pictures.
+
+## ai-editor 2.7.33, creator-teardown 2.7.33 (2026-11-02)
+- Hand edits just update. Caption style, caption words and timing, and sounds on the timeline go into the video by themselves, with no note in the chat. A note is only written when the draft cannot be updated by itself, such as while Claude has it or when its render is gone.
+- A caption style reaches every frame, so it takes a full render in the background. The live player shows it at once, and Approve waits until the video has it.
+- Cmd+Z and Shift+Cmd+Z work on caption size, place, colour, look and words, on text (moved, resized, restyled, added, deleted) and on sounds added or removed. They work right after using a slider too. Undo and redo buttons sit in the control row.
+- A text saves itself when you let go or stop typing. A click anywhere else lets it go without losing the change.
+
+## ai-editor 2.7.32, creator-teardown 2.7.32 (2026-11-02)
+- The back button and the logo always take you home from a video page. If the editor's window stopped, for example when the Mac restarted, they start it first.
+
+## ai-editor 2.7.31, creator-teardown 2.7.31 (2026-10-30)
+- The chat icon sits at the far right of the top bar and stays there: it opens and closes the panel.
+- The timeline stays on an approved draft and on trial reels, to look and scrub. A trial reel shows its ruler, playhead and video bar.
+- The version list is the app's own menu, with bigger rows that are easier to click.
+- A trial reel no longer jumps at the main draft's cuts, and its transcript no longer offers to cut words.
+
+## ai-editor 2.7.30, creator-teardown 2.7.30 (2026-10-30)
+- The playhead drags again on the edit page: from its handle, the ruler or any empty part of a row. The video follows.
+- A zoomed-in timeline scrolls and follows the playhead again.
+- The Captions row shows the words at any zoom, and the Video row no longer repeats them.
+- An AI chat icon in the top bar opens the panel when it is closed.
+
+## ai-editor 2.7.29, creator-teardown 2.7.29 (2026-10-30)
+- New versions install themselves while the window or a video page is open and nothing is being made. Open pages refresh on their own and say what's new. Turn it off in Settings, under Updates.
+- On a trial reel (picked in the Version menu), the notes box works after the video is approved: "Note on t2 at this moment..." goes to that trial, and Claude answers on the Trial reels tab.
+- A new version shows Update on the edit page too, and a page never refreshes itself while you type on the video.
+- The edit page is tidied the way CapCut lays it out. The rail shows only the edit tools, with Transcript first (the logo goes home). The transcript is a panel on the left and the video sits big in the middle. One row holds play, time, speed, Watch/Compare, sound, safe zone, full screen and zoom. One timeline: the extra scrubber and its bar row are gone, and each row is named Video, Images, Text, Captions or Sounds with its one action as a small icon. Captions are calm grey until you pick one. The "This is the edit" line is gone. After you approve, the top button says Approved instead of offering Approve beside Undo approve.
+- Claude's timeline notes keep one line per thing: moving a sound again replaces its line, and a sound added then removed leaves nothing, so the note no longer grows with every change.
+- The notes panel closes: × beside its tabs hides it and the video gets the room, Notes in the top bar brings it back, and the page remembers. Writing a note opens it again.
+- Timeline keys, CapCut's: click any clip (text, caption, image, sound, video piece) to pick it, then Delete or Backspace takes it out. Cmd+B or S splits at the playhead, Cmd+D copies the picked text right after it, Alt+Left and Alt+Right nudge the picked clip 0.1 s (1 s with Shift), Esc lets go. Keys always go to what you clicked last, so words picked in the transcript earlier never take a Delete meant for a clip. Point at a clip without clicking and Delete takes that one out instead.
+- The editor learns from what you do, not only what you type: at the approve, your moves, resizes, fonts, caption changes, cuts and sound levels become proposed rules, and a kept one with a setting changes the next draft. Each draft lists the rules it used, and Turn off stops one without deleting it.
+- The edit plays live on its review page: the video you watch is the edit itself, drawn from its plan, so typing a caption or a text, a colour, a moved or dropped picture, a sound or a cut shows in the real frame at once. No blurred box, no Preview label, no second copy. The MP4 still plays for the cut, older drafts, other versions, compare and a render finished by hand.
+- Drag a caption's edges on the Captions row to show it longer or shorter, or drag it to move it; an edge pushes the next caption along. The video shows it at its new time straight away and it bakes into the video by itself.
+- A picked image lets go when the video plays past it or you click anywhere else, and an open text saves and closes the same way. No Done needed.
+- A Media tool on the edit: upload or drop images and videos, then drag one onto the video (or the timeline) and it is on screen there at once, from the playhead, 3 s for a picture or the clip's length up to 10 s. Move, resize, retime and delete it like any card; it goes into the video by itself, no Claude needed.
+- On the edit, select words in the transcript and press Delete to cut them: they strike through, the Video row and playback skip them at once, and Claude gets the words in one note. Delete on struck words puts them back, Cmd+Z undoes. The transcript also folds to its header with the arrow in its corner, kept in this browser.
+- Click a caption and the Captions panel opens on that line: its words, then Look, Size, Position, Colour, Highlight and Words at a time. Each change shows on the video at once as a preview, and you can drag the caption up or down. Saved for this video only; the next draft has it.
+- Timeline, CapCut style: drag a split line to move it (a cut gets longer or shorter with it, snapping to word starts), double-click one to remove it, and a new Images row shows every picture on screen: click it to select it on the video, drag it or its edges to change when it shows, and it goes into the video by itself. Cmd+Z and Shift+Cmd+Z undo and redo timeline edits.
+- Text is edited on the video, like CapCut: click a text to type straight into it, drag it to move it, drag any corner to size it, and drag a side to bring its width in (it wraps sooner). Enter saves, Esc cancels. The panel shows the same text, size and width.
+- Text takes a font (10 Google fonts, TikTok Sans by default) and a colour: 24 colours, a colour wheel for any colour, or a hex code. On a box the colour is the box, and its words turn black or white to read.
+- Block: a new look with one box that hugs the whole text. Box keeps a box on each line.
+- Texts already in the video can be clicked on the video to change them. Font, colour, width and Block stay when Claude plans the video again.
+- Drag a text on the timeline's Text row to move it in time, or drag either edge to make it start or end somewhere else.
+- A Video row on the timeline: Split (or S) splits the video at the playhead, click a piece and press Delete to cut it, Delete again puts it back. The page plays without the cut pieces straight away; Submit feedback and Claude cuts those words from the next draft.
+- Drop an audio file (a song, a voice-over, a sound; up to 200 MB) on the timeline, or Choose an audio file under + Sound. It plays with the video at once. Drag it along the Sounds row, drag its edges to trim it, click it for its volume, Play and Remove, or press Delete. Sounds from your library drag along the row too.
+- Drop a video or an image on the timeline (at that spot) or on the video (at the playhead). It goes in Anything to add? with the words said there, and Claude puts it on screen on them.
+
+## ai-editor 2.7.28, creator-teardown 2.7.28 (2026-10-24)
+- One Claude control on the video page: a dot and what Claude is doing (working on your notes, waiting for your notes, open, or not running), with one button. Show Claude brings its Terminal window to the front; Start Claude carries on in the Claude that worked on the video. Copy for Claude, Copy session and Open a new Claude are gone.
+- A Claude page in the editor window lists every video's Claude with Show, Stop and Start, and the sidebar says how many are running. Stop closes that Claude; the video, notes and drafts stay.
+- Feedback on trial reels once they are made: a box under them on the Trial reels tab, for the trial on screen (at the moment you are on) or all of them. Claude changes those trials, puts each back in the Version menu, and answers under your note.
+
+## ai-editor 2.7.27, creator-teardown 2.7.27 (2026-10-24)
+- Teach your style from this video says where the rules go: a Save to list with this video's style first, your other styles, and New style from this video (a named copy of the style with these rules).
+- YouTube (16:9) cuts breathe: pauses up to 0.30 s instead of a reel's 0.15 s, and Claude keeps each joke's beat as you said it (before a punchline, after a joke, before a reaction), up to 1.2 s.
+- Trial reels: a trial-reels skill makes versions of an approved reel that each look like a different video (the type first: story, list or pitch), puts them on the Trial reels tab, and posts only the ones you pick, spread over the day. Posting can graduate a Trial Reel automatically or only when you say.
+- Two caption edits made right after each other no longer drop the first one from the note.
+
+## ai-editor 2.7.26, creator-teardown 2.7.26 (2026-10-23)
+- New video: "Add images or links" is now "Add videos, images or links". Choose, drop or paste videos (up to 2 GB each) as well as pictures and links, up to 50 in all. Each file uploads on its own with a progress bar; a video shows a frame from it. Claude puts each one in first, on its "Show when I say..." words.
+- B-roll has Specific clips: drag clips in, choose files, or Pick from folders to tick clips inside a connected folder. Every specific clip goes in the video; the ticked folders fill the rest.
+- The video page's "Anything to add?" takes videos too, uploaded one at a time with progress.
+- The timeline zooms and pans like CapCut: Cmd + scroll or pinch zooms where the pointer is, a sideways swipe or Shift + scroll moves along, and -, a slider, + and Fit sit above it (Cmd = and Cmd - zoom, Shift Z fits). While playing it follows the playhead. Text, Captions and Sounds rows zoom with it.
+- Full screen has controls: a scrub bar that shows the time where you point, play, -5s and +5s, the time, and Exit full screen. They hide while playing and come back when you move the mouse.
+
+## ai-editor 2.7.25, creator-teardown 2.7.25 (2026-10-21)
+- Text and Sounds rows under the timeline on the edit, like CapCut's: each clip is as long as it lasts, a sound shows its waveform, with a ruler, a playhead and - / + zoom (it opens at about 15 s a screen). A Captions row shows every caption line; click one on the timeline or on the video to retype it in the Captions panel's Lines (Enter saves and goes to the next line), x takes a line out. + Text and + Sound add one at the playhead (+ Sound picks from your sound library, each with Play). Click a text to change it, click a sound to hear it in place, and x on any of them takes it out.
+
+## ai-editor 2.7.24, creator-teardown 2.7.24 (2026-10-21)
+- A Sounds tool beside Text and Captions: the sound library. Each moment that gets a sound (a card slides in, a logo pops, a zoom, a big moment, an impact, a card leaves) has Play, Default, Off and your own sound files (+ Your own). Picks are for every video.
+- Click a card (a picture, a page, a logo) on the edit to move it, resize it from a corner, or delete it. Reels keep it inside the safe zone.
+- A Captions tool beside Text: how many words show at a time (1, 3, 5 or a sentence) and the caption look, for this video.
+- Text has its own panel on the left, like Tella: the Text tool in the menu opens it, Notes stay on the right. Pick a look (Plain, Outline, Box), type, drag it on the video. Click any text, in the list or on the video, to change its words, look, place or time (Start here, End here), or Delete it. Sent texts change too.
+- The left menu has Check for updates, always, on the video page and the home window. It turns into Update to <version> when one is out, and says when you are up to date.
+
+## ai-editor 2.7.23, creator-teardown 2.7.23 (2026-10-21)
+- Sending notes with no Claude listening goes to the Claude that worked on the video first: still open in Terminal, the notes are typed into it; closed, its conversation opens again. A new Claude only when there is neither.
+- The Claude card on the video page has Copy session: the command that opens that Claude's conversation in a terminal.
+
+## ai-editor 2.7.22, creator-teardown 2.7.22 (2026-10-20)
+- Check now sees a new release the moment it is out. It read GitHub's 5-minute cached copy before, so a fresh release could still show as the old one.
+
+## ai-editor 2.7.21, creator-teardown 2.7.21 (2026-10-20)
+- Check now asks GitHub on every press. A press while a check is running waits for that check.
+
+## ai-editor 2.7.20, creator-teardown 2.7.20 (2026-10-20)
+- The sidebar's Making card has Stop for a video Claude is fixing from its review page, the same Stop as on that page.
+- Settings' Check now asks GitHub on every press (10 s apart), skips GitHub's 5-minute cached copy, waits for the answer and says when it last checked.
+- New video has a B-roll section (tick your Drive folders, or leave Claude decides on) and an Additional instructions for Claude box. Copy a reel takes a reel link and remakes it with your b-roll, the reel's words on screen and its sound, then opens it in the editor.
+- Settings has an Auto-post your videos card: paste a Zernio key, connect any number of Instagram, TikTok, YouTube and other accounts, and Claude posts an approved video now or at a set time. A video's ⋯ menu has Rename.
+- Questions from a Claude that is not working on a video (another project, research, setup in another folder) stay in its own terminal. They no longer pop up on Home or a video's page.
+- Sending notes or approving with no Claude on that video opens a new Claude in its own Terminal window that carries on with the edit. A video whose Claude stopped mid-round shows "Stopped? Open a new Claude".
+- Copy for Claude on the video page: when the Claude that made a video is closed or stopped answering, one button copies what a new Claude Code session needs to pick the edit up and apply your notes. The page no longer says Claude is working when it has stopped.
+- Dragging a video or a style into a folder moves it: Your videos and Styles show only what is in no folder, and their counts match.
+- Add text on the edit: T in the note box, type, drag it on the video, pick Plain (white), Outline (white with a black edge) or Box (black on white). It renders as typed on the next draft, for 3 s or over an i/o range.
+- The video page's left menu always shows. With the window closed, a click opens it.
+- A video's versions are one Version dropdown beside Watch and Compare, so long names no longer squeeze the player bar.
+- A finished reel gets a Trial reels tab: Claude's spare hooks and versions, a type menu per version (pick several, or let Claude decide), Add a version, Ask Claude, and Make. Trial reels list under their own heading in the Version dropdown.
+
+## ai-editor 2.7.19, creator-teardown 2.7.19 (2026-10-15)
+- The video page's left rail has Skills, and the Skills page loads when opened from a link.
+
+## ai-editor 2.7.18, creator-teardown 2.7.18 (2026-10-15)
+- The sample styles lean on animations. Card edit: fewer cards (20 a minute, was 30), three in four of them
+  animations, no list cards of words. 50/50: animations 85 in 100, no list cards. Motion design: Lots of animations,
+  the app in use on, more animations than logo tiles.
+- Notes on a sample style's video teach that sample style (they always saved there); the page now says "Teach Card
+  edit from this video" instead of "Save what you liked as your own style".
+
+## ai-editor 2.7.17, creator-teardown 2.7.17 (2026-10-15)
+- The transcript lights the word you hear, not the word the video has reached: it allows for your speakers' or
+  headphones' delay, times the playback speed, so it stays in step at 2x and on Bluetooth headphones.
+
+## ai-editor 2.7.16, creator-teardown 2.7.16 (2026-10-15)
+
+- After an update, every open page moves onto the new version by itself: the window and each video's page restart on
+  it within about 15 seconds, so a video page never keeps showing the old version.
+- The video page's left rail has an Update button when a new version is out. It runs the same update as Settings.
+
+## ai-editor 2.7.15, creator-teardown 2.7.15 (2026-10-15)
+
+- An Update button in the sidebar when a new version is out. One press installs it and the card shows the steps.
+- A question from Claude that no page could show (or one it typed in the Terminal) now puts "Claude needs you in the
+  Terminal window" with the question on every open page, with a chime.
+
+## ai-editor 2.7.14, creator-teardown 2.7.14 (2026-10-15)
+
+- Approving the cut goes straight to the full edit. The frames preview, and its second approve, are gone; Claude
+  still checks the frames itself before rendering.
+- The note box keeps its shape while you type: the time and your words on top, the version, attach and send buttons
+  always in the same place underneath.
+
+- The New style tile at the end of Styles opens the same New style window as the button, instead of making a blank
+  style straight away.
+- An analysing card has a Stop button, and the first-run "Analysing your format" page has Stop analysing. Stop ends
+  that creator's analysis only; others keep going.
+- Analyse a format has "What do you like about them?": write what you like (the captions, the zooms, the sound) and
+  Claude looks closer at those parts. Add files too, by Add files or by dropping them on the box: example videos,
+  screenshots, PDFs or notes. They are copied to your library's references folder and handed to the analysis.
+- A new video opens its Claude with the editor loaded when the editor was installed for one folder only (a cloned
+  repo). Before, the new Terminal said it could not find /ai-editor:start.
+- Every style page starts with a chat box. Type what to change (Enter sends, Shift+Enter is a new line) and a Claude
+  opens in a new Terminal window and changes the style. A skill style's words go into its skill. Your words and
+  Claude's reply show above the box.
+- Make a new skill is a chat box too: say what you like (the look, the pace, creators to copy) and a Claude opens to
+  build it with you.
+- A skill style's page is shorter: the skills it calls are one line under What runs.
+- The Skills page scrolls.
+- Each style's What runs can take other skills: Add a skill, before the edit (on the cut) or after the video (on
+  the finished video, like a thumbnail or a description). Or tell Claude in the style's chat. New video shows what
+  will run for the picked style.
+- The video's notes panel lists its skills: the ones it ran, the one running now and the ones still to come.
+- The sidebar's Making card has Stop. Claude stops at its next step, even mid-run.
+- When Claude waits for you in the Terminal (a permission prompt, a question), every open page says so and chimes once.
+- Pressing Make my video again on the same clip while it waits for its Claude opens no second job or Terminal window.
+- The notes panel says Submit feedback to Claude, and notes not sent yet say so.
+- After Accept all suggestions, Undo brings them back, and Show suggestions again lists every kept one so you can
+  bring any back.
+- Settings, Update works however the editor was installed. A cloned repo on main with no changes of its own gets
+  git pull; a marketplace added from a cloned folder is pulled first; only a fork is sent to Claude to update.
+- An approve can be taken back. While Claude works on it the button says Stop and undo approve; after the final
+  approve it says Undo approve. Either opens the draft for notes again.
+- Approve sits in the top right of the video page, not under the notes.
+- A new draft opens where you were in the video, not at the start.
+- On the video page, drag the line between the video and the transcript, or the edge of the notes panel, to resize
+  them. Double-click a line to put it back.
+
+## ai-editor 2.7.13, creator-teardown 2.7.13 (2026-10-14)
+
+- The window tells you when Claude needs you. A new question plays a soft chime once (not again on reload) and
+  the tab title says so. A draft that finishes chimes too. While the tab is hidden, both show a system notice once you
+  press Turn on alerts in Settings. Settings has Sound when Claude asks or finishes (on by default, this browser only).
+- While a Claude is working, the sidebar card says which video and the step (Claude is working on my-video:
+  Cutting the mistakes), and the tab title shows it (Making 1 · cooked.).
+
+## ai-editor 2.7.12, creator-teardown 2.7.12 (2026-10-14)
+
+- The block on a Claude editing the editor's own files is gone. A Claude making a video can change the editor
+  again when a style needs it, such as see-through animations.
+
+## ai-editor 2.7.11, creator-teardown 2.7.11 (2026-10-14)
+
+- Card edit never shows a card of words alone. A notes card now looks like real notes: your face in the header,
+  the frame of your take beside each line, a green tick drawing in. A progress card shows frames of your take. A
+  terminal or a chat with no logo gets no card, and the check fails any words-only card that gets through.
+- Animations install themselves: an editor set up before the motion tools existed installs them on the first edit
+  (a few seconds). If they cannot install, the edit says once that animations fell back.
+
+- Skills lists every skill that helps with an edit, from your own skills folder, the library's .claude/skills and
+  your other plugins (named plugin:skill). A skill counts when its name or description is about video, captions,
+  cuts, overlays, animation, thumbnails, sound or logos. The rest sit behind Not for editing at the bottom, which
+  opens in place with the same rows.
+- Update in Settings runs in the window without Claude. It updates ai-editor and creator-teardown, restarts the
+  window on the new version and reloads the tab. It shows the new version, and the /reload-plugins line to copy
+  until your Claude session runs on it.
+
+- A Claude making a video can no longer edit the editor's own files. On the installed plugin a hook blocks
+  Edit and Write inside it with a plain message, and Claude sessions the window opens get an Edit deny rule on
+  the plugin folder. A checkout or fork you own is not blocked outside the window. The start, cut and
+  style-edit skills say to report a wrong script and use a supported override instead.
+
+## ai-editor 2.7.10, creator-teardown 2.7.10 (2026-10-14)
+
+- Skills: every skill has a ⋯ menu with Hide from this list and Delete. Delete moves the skill to the Trash, only from
+  your own skills folder, and says which styles use it. Skills that don't edit video sit under Other skills. A style
+  whose skill was deleted says so and lets you pick another skill or archive it.
+
+## ai-editor 2.7.9, creator-teardown 2.7.9 (2026-10-14)
+
+- Go back to a draft now undoes the fixes made after it, so a zoom you brought back stays. Prep never changes the
+  style you picked. Only notes you tick "Keep as a rule" become rules, with no question, and styles go by their
+  names. The cut keeps your opening hook unless you said it again later.
+- Card edit keeps its pace: a card about every 2 s, none on screen under 1.2 s, lists at caption size and photos
+  at their own shape. A note is tagged with what you clicked and quotes the caption on screen then.
+- The Making count in the editor hides at 0 and counts every video being made. "Making draft 2" names the right
+  draft. A style with no zooms says "No zooms". One name for the preview, one row per open question, and the
+  sample offered once.
+
+## ai-editor 2.7.8, creator-teardown 2.7.8 (2026-10-14)
+
+- The style you pick is always used, whichever Claude takes the video. Each question goes only to the video it is
+  about, named on the card, and never falls back to the Terminal while a page is open. Each new video gets its own
+  Claude. "Made in" leaves out time spent waiting for you.
+- Buttons no longer get rebuilt under your cursor, and the first Download click works. Drafts have one name
+  everywhere. The sample does not count as your first video. Plainer words, and no check output in Claude's notes.
+
+## ai-editor 2.7.7, creator-teardown 2.7.7 (2026-10-14)
+
+- The Card edit and 50/50 samples have a real picture and an example video, both from their own edit of the
+  public sample take (the one "Try it with a sample video" uses): a frame with a card fully in, the speaker's
+  eyes open and the caption on, cropped around a focus point so the card stays inside every shape it shows
+  in. On Pick a style and the Styles list, hovering or focusing the card plays the 12 s example muted (a small
+  play mark says it is a video). The style page has the example as a player at the top. The 50/50 sample no
+  longer uses a stock photo. Motion design keeps its drawn board and has no example: it is a wide style and
+  the sample take is vertical.
+- `thumbs.py make <edit> <style folder>` picks and crops that frame and cuts the example (720p, under
+  3 MB) from any finished edit, for new samples and styles built here. It skips blinks and half-shut eyes
+  (the face finder's eye points, judged against the speaker's own usual openness) and prefers a built card
+  to a lone logo. Creator styles keep the creator's account picture.
+- Easier to change an edit. Click a card, caption, title or zoom on the video, or select words in the
+  transcript, and the note starts with what it is ("Card at 0:04: the tiktok.com page on "reels"."), timed to it.
+- Each draft shows "Changed in this draft": every note with Claude's one-line answer, then everything else that
+  changed (cards swapped, removed or resized, zooms, caption words and size, the title, the music, words cut or
+  put back). Click a line to jump there.
+- The Drafts tab plays any draft at the same moment, compares two side by side, and goes back to an earlier draft
+  in one click: its files and video return as a new draft, with no wait for Claude.
+- "No zoom here" stays fixed when the edit is planned again, and a draft no longer opens with its notes unanswered.
+
+## ai-editor 2.7.6, creator-teardown 2.7.6 (2026-10-14)
+
+- No footage handy? "Try it with a sample video" on the Welcome screen, on Make your first video and in Getting
+  started runs the whole flow on a public sample take, with no keys and no questions: the cut, the preview, the
+  finished video and Download in about three minutes from a fresh install.
+- Plainer words on every screen. "Stills" is now the preview, a "round" is a draft, and "Approve and render" is
+  "Approve and make the video". Every empty page has one button that says what happens.
+- Setup no longer breaks when a first video starts while it is still installing: one Claude installs, and the
+  model and render browser downloads no longer clash.
+
+## ai-editor 2.7.5, creator-teardown 2.7.5 (2026-10-14)
+
+- Videos are made faster, and look the same. Transcription starts the moment you add a clip on New video, while
+  you pick a style. The edit renders in the background while you look at the stills, so Approve with no notes has
+  it ready (lower priority, and not on battery). Pages and logos captured for one video are reused by the next for
+  7 days. The renderer warms up when you add a clip, not on the first stills.
+- The finished video says how long it took, with real times only: "Made in 6 min (cut 3:10, edit 1:40, render
+  0:52)". Every stage's time is in `edits/<name>/timings.json`.
+
+## ai-editor 2.7.4, creator-teardown 2.7.4 (2026-10-14)
+
+- Claude's questions reach the right video: each one shows only in its own video's editor, waits there if the
+  tab is in the background (the tab title says "(1) Claude is asking"), and Home shows "Claude is asking about
+  <video>" with Open.
+- Picking a style for one video no longer changes your default style.
+- Music: a style or creator that uses music gets a bed under your voice, and the checks fail if it renders silent.
+- A renamed style shows its new name in the editor, the teach box and download names.
+- The first video goes through "Add images or links". During setup you can start "Analyse a format" straight
+  away, and Getting started counts only finished steps.
+- Spoken lists, numbers, steps and before-and-afters become motion clips within the style's Motion setting.
+- Full-frame scenes fill the frame on a light ground, the creator's accent colour and second face show where
+  they use them, and cut-away grounds keep the creator's brightness.
+- Smaller fixes: Modal "Later" works, the setup timer counts from the start, no stuck "Still coming" spinner, a
+  fresh My style shows no numbers, the editor is centred on a phone, Check lists the motion tools and cutout model.
+- "Try it with a sample video" on the first-run Home and in Getting started. It downloads the repo's public
+  sample take and runs the real flow on it: the cut, the editor, the preview and the finished video, in the Card
+  edit sample style. Its transcript, cut and visuals ship with the editor, so it needs no keys and skips
+  transcribing and checking. It shows as "Sample video" in Your videos and can be removed like any video.
+- Plainer words on every screen: no editor jargon, one idea a sentence, buttons that say what happens, and an
+  empty state with one button.
+
+## ai-editor 2.7.3, creator-teardown 2.7.3 (2026-10-14)
+
+- Captions follow a creator's typography: the share of lines in their accent colour (on keywords), a second
+  lighter or serif face, big keywords at their size, and two-line stacks. No box or stroke unless the creator
+  uses one: a soft shadow or a soft band instead, one treatment for the whole video. A creator who is often off
+  screen gets more full-frame cut-aways, with your face back within 8 seconds. match.py scores these too.
+
+- A note like "always use fewer zooms" is offered as a rule for the style ("Keep as a rule for My style"). Each
+  rule Claude saves shows as "Saved to <style>: <rule>. Undo" on the editor.
+- Every style page lists its learned rules with the day and the video each came from, and Remove. A skill
+  style lists the rules in its skill's own file.
+- New Skills page in the sidebar: your video skills, the styles that use each, and Use as a style, Improve with
+  feedback, Open the file, Show in Finder, Make a new skill.
+- A style page shows "What runs": the cut, real logos, animations and the edit, with logos and animations
+  switchable per style.
+- "Fewer zooms" now gives fewer zooms: a zoom rate you set is no longer filled back in on long sentences.
+- Claude's question for a video reaches that video's editor only, even when its tab is in the background: the tab
+  title says "(1) Claude is asking", and Home and the sidebar's job card show "Claude is asking about <video>" with
+  Open. It no longer lands in another video's editor or only in the Terminal.
+- A video with no music settings gets a music bed when its format uses music in most videos, and the edit's checks
+  fail a music style that plans or renders silent.
+- Lists, numbers, steps and before/after lines become animations even when another card was planned there, within
+  the style's animation amount.
+- Picking a style for one video no longer changes your saved style. Only Make default does.
+- A renamed style shows its new name everywhere in the editor: "Teach <name>", the receipts, downloads.
+- The first video goes through "Add images or links" like every other. While setup runs, Home offers Analyse a
+  format at once, and Getting started counts finished steps.
+- Small fixes: Settings > Modal > Later works; Check lists the animation tools and the cutout model; a developer
+  copy says "update with git"; the first edit says "The edit is ready"; captions show their keyword colour; a fresh
+  My style shows no made-up numbers; the editor's video is centred on a phone.
+## ai-editor 2.7.2, creator-teardown 2.7.2 (2026-10-14)
+
+- New sample style: Motion design (16:9). One dark board the camera moves across, silver-rimmed tiles with real
+  logos landing on your words and joined by flowing lines, questions that sit centred then rise into the heading,
+  a few overlays alternating sides, and simple sound cues from the editor's own kit.
+- Styles from a creator follow them more closely. The analysis now sees jump cuts on a fixed camera, measures 2x
+  punch-ins and caption colours correctly, finds cards above a close-framed head, and records the colour grade;
+  the edit now uses the caption side, zoom rate, cut-aways, title at the open, music choice and impact sounds it
+  measured. `creator-teardown/scripts/match.py` scores an edit against the creator, feature by feature.
+
+## ai-editor 2.7.1 (2026-10-14)
+
+- Video cards say whose turn it is: "Your turn: watch the cut", "Your turn: approve the stills", "Your turn: watch
+  the edit". Done only after you approve the final edit. Home and Your videos count the same way.
+- Settings > Check runs in place. The old five-step setup screen is gone, and the logo, Home and Getting started
+  always take you somewhere.
+- Works on a phone-width window: no text one letter per line, the keys box no longer collapses below 1180 px,
+  and the style page stacks.
+- A style's name shows the same everywhere after a rename. "Use your own skill" works with its suggested name.
+- Green only means done. The video shape follows the clip you picked. No fixed time or cost estimates, and no
+  stock photos of strangers in place of a creator.
+- The nextwork-editor command is only ever pointed at the installed plugin, never at a copy someone is testing.
+
+## ai-editor 2.7.0 (2026-10-14)
+
+- Motion graphics built for your video. A new `motion` skill gives each moment that needs an animation (a number,
+  a list, steps, a before and after, an app in use) its own clip: one agent per clip, all built while you review
+  the cut, each checked (lint, transitions, a frame-by-frame motion check), rendered and placed on its word so
+  the motion finishes before the card leaves. A clip that fails its checks falls back to the old template, so a
+  video never breaks. Setup installs HyperFrames and GSAP from npm once. It uses more Claude tokens than the
+  templates (about 100k per clip); the style page's Motion setting turns it down.
+- The style page has a Motion section: None, Some or Lots, a switch for each kind of animation, and the look.
+  Animations you approve go to your own library, with Use again, Archive and Delete. A note on one clip in the
+  editor rebuilds only that clip and re-renders only that part of the video.
+- New sample style: 50/50. The visual owns the top of the frame and you the bottom, on a paper ground, with a
+  panel version and a cutout version where your head breaks out of the card. Your face is back within 8 seconds.
+
+## ai-editor 2.6.12 (2026-10-13)
+
+- Claude's questions show in the video's editor, with "Claude is asking you something" in the header. Esc folds
+  the question into a bar that reopens it.
+- The editor has a Download button once the edit is approved. Files are named "<video> - <style>.mp4".
+- No model downloads in the middle of an edit. Setup states a model's size and the free space first.
+- Format warnings from an analysis show on the style page. Music follows the creator unless you changed it.
+- No render question when no cloud is connected: it renders on your computer and says so.
+- Update leaves a developer copy (a git checkout) alone.
+- A cut whose last source frame is stamped late no longer comes out one frame short.
+- A new sample style, **Motion design**, for wide videos. One near-black canvas a camera drags across. When you
+  name a tool, a dark tile with a silver rim and its real logo lands on the word, joined to the last by a dashed
+  line, under a heading in your words. A question you ask sits big in the middle, then the camera pans down and it
+  rises into the heading. Between boards you have the whole frame, the camera easing in and moving you left or
+  right, so each animation lands on the other side. Soft sound cues on the moves, two whooshes a minute at most.
+
+## ai-editor 2.6.11 (2026-10-13)
+
+- Modal is one button. Settings (and the first-run keys page) has **Connect Modal**: it installs Modal, opens
+  Modal's own login page in the browser (log in or sign up there), builds the render machine once in the
+  background with each step shown, and says what this month has cost. No terminal, no Claude needed.
+  **Test render** renders 5 seconds on Modal and shows the time. Errors are one plain sentence: not logged
+  in, out of credit, the render machine did not build.
+- The render question recommends Modal for a video over a minute once Modal is connected and quicker,
+  the laptop otherwise. A saved choice is kept.
+- Several videos at once, with nothing to set up: every video you make gets its own Claude in a new Terminal
+  window straight away (one each when several clips become separate videos), unless a listening Claude is free
+  to take it now. The editor and the video card say "Claude is working on this video in its own Terminal window".
+  Where no terminal can open, the editor shows the command to run. The "Make it in a new Claude chat" button is gone.
+- Add images or links on New video: paste web pages, X posts, YouTube, GitHub or docs links, or drop, paste or
+  choose images (12 at most, under 15 MB each), each with optional "Show when I say..." words. They are saved with
+  the video (`edits/<name>/assets/` and `assets.json`, on your computer only) and go in first, as cards on those
+  words, before Claude searches for anything. The editor's notes have an "Anything to add?" line for more.
+- Motion graphics are built for each line. The beats that need motion (a count, a list of notes, a before and
+  after, a command running, a render, an easing curve, a flow) each get their own animated clip, designed for
+  that sentence and landing each part on its word, built by one agent per clip while you review the cut. Every
+  clip passes lint, a layout check, a frame-to-frame motion check and a look at its contact sheets before it is
+  used; a clip that fails keeps the card template. New `motion` skill; `setup.py motion` installs its tools
+  (under a minute) and `doctor` checks them. style.json `motion` sets clips or templates, how many and which kinds.
+- A Motion section on each style's page: how many beats get an animation (none, some, lots), which kinds
+  (counters, lists, flows, before and after, the app in use, curves, logos), and the look (palette and font) with
+  a preview. It applies to the next video. A measured creator's style starts from their animation share.
+- Animations you approve are saved, listed under Saved animations on the style page (Use again, Archive, Delete).
+  A new video starts a matching beat from one, re-timed and changed for its words, never copied unchanged;
+  archived ones are never used.
+- A note on one animation ("make the counter bigger") rebuilds only that clip and re-renders only its span.
+- A new sample style, 50/50: the visual owns the top of the frame and you the bottom, on a paper ground, an
+  animation built for each line filling the top panel edge to edge, your face back full frame within 8 seconds.
+  `layout.variant: "cutout"` makes your head break out of your card onto the paper. Each panel animation passes a
+  ground and fill check and four frame-by-frame proofs (nothing clipped, nothing in the side rails, no two beats
+  at once, every line on screen long enough to read).
+
+## ai-editor 2.6.10 (2026-10-13)
+
+- The cut renders at 1080p: a 4K take comes out 1080x1920 (or 1920x1080), never upscaled. The edit was already
+  1080p, and a 4K cut took about four times as long to encode. `render.py --max 0` keeps the source size.
+
+## ai-editor 2.6.9 (2026-10-13)
+
+- Card edit: cards move. Most beats are now animations built from what is said: a like counter ticking with
+  comments stacking (`likes`), a progress bar filling (`progress`), an easing curve drawing (`curve`), notes
+  appearing line by line (`notes`), a before and after with an arrow (`side_by_side` `arrow`). Cards pop in,
+  push or drift while up, and leave before the next one lands. They fill the band above the head and tuck
+  behind the hair. A page is captured once, never cropped five ways.
+- Card edit: a plain white title card opens the video on the chest (emoji kept), and a black "comment"
+  pill (`cta`) lands on the ask.
+- Captions never sit on the face: a caption line inside the head moves to the chin line, inside the reels
+  safe zone. The Card edit's captions are plain white, no box, no shadow.
+- A new default motion reference (`style-edit/references/motion-design.md`) for every style: built animations
+  over static captures, big cards, real logos in brand colours, no blur, bounce or 3D tilt on entrances.
+## ai-editor 2.6.8 (2026-10-13)
+
+- The cut page opens sooner on long takes. The render starts encoding the kept parts while the judge reads,
+  and a later render (after a judge fix, a verify fix or a review note) re-encodes only the parts that changed:
+  on a 10-minute 4K take, a re-render after a judge change went from about 105 s to 29 s. The finished file is
+  frame-counted once instead of three times. Reader cuts on takes over 5 minutes go straight in, highlighted,
+  and the judge checks them, instead of a second wave of agents. The judge stops after 2 rounds, and the
+  mechanical steps (build, render, verify, cut page) run as one command.
+## ai-editor 2.6.7 (2026-10-13)
+
+- Images in your answers. When Claude asks a question in the editor window, attach a picture to your
+  answer with the paperclip, or paste or drop one on the question. For example a screenshot of how a title
+  should look. Claude opens it before it carries on. Images stay on your computer, next to the edit.
+## ai-editor 2.6.6, creator-teardown 2.7.1 (2026-10-13)
+
+- Paste an Instagram profile to see its newest reels, as with TikTok and YouTube. It uses your own
+  Instagram login from your browser, read on your computer and sent only to instagram.com. Not logged in,
+  the window says to log in to instagram.com in Chrome and paste it again, or to paste reel links.
+
+## ai-editor 2.6.5 (2026-10-13)
+
+- Two videos at once. Make a video while Claude is making another, and a second Claude opens in its own
+  Terminal window for it straight away, so both are made at the same time. The card says so. Before, the
+  second video waited behind a button most people never saw.
+
+- The stills open in the editor. After you approve the cut, the stills come back on the same page as the
+  cut: one frame for each card, captions and zooms, over your sound, with notes and "Approve and render".
+  Before, they were shown in the terminal and offered a raw plan page first. That page (the live preview) is
+  now only for moving cards by hand when you ask for it.
+
+- Make my video opens the editor straight away, on your clip, with every step of the cut beside it: done
+  steps ticked, the one now with a spinner, the rest waiting, from what the scripts really report. The
+  in-between "Making your video" screen is gone. The editor then carries on into the stills and the edit.
+
+- A plan with no cards in a style that uses cards now stops at the plan check, with what to fix, instead of
+  reaching you as an edit with nothing on screen.
+
+## ai-editor 2.6.4 (2026-10-13)
+
+- Pick a style: the cards are wide enough for their names ("My style" no longer wraps one letter per line)
+  and their facts. The window no longer shows fixed time and cost estimates that real runs don't match.
+
+## ai-editor 2.6.3 (2026-10-13)
+
+- `nextwork-editor` always runs the newest installed version. It was fixed to the version it was installed
+  from, so after `/plugin update` it kept opening the old editor. The window also repoints an older
+  `nextwork-editor` the first time it starts.
+
+- The trust question: the steps now name the right option ("Yes, I trust this folder") and say to press
+  the down arrow first, because Enter alone picks "No, exit".
+
+- Faster after you approve the cut: the background prep checks and fixes its own stills sheet, so Claude
+  looks once and asks. Card stills are taken 0.7 s before a card ends, not during its exit.
+
+## ai-editor 2.6.2 (2026-10-13)
+
+- Connect Claude. When no Claude is listening, the window shows one button, **Connect Claude**, instead of
+  "type nextwork-editor in Terminal". It opens a new Terminal window with Claude Code in your videos folder,
+  allowed only the editor's own commands, and it picks up what you queued. One at a time: the window says
+  "Opening Claude in a new Terminal window..." and, if nothing connects within a minute, offers Try again.
+  `nextwork-editor` now opens that Claude too when the window is already open and nobody is listening;
+  `nextwork-editor --window-only` opens just the window.
+
+- Settings > Update always finishes. Claude runs the update itself, marks it done or failed on the page,
+  and keeps listening. Before, the page could sit on "Claude is picking this up" after Claude stopped.
+
+## ai-editor 2.6.1 (2026-10-13)
+
+- Settings > Update now updates. Claude runs `claude plugin marketplace update nextwork` and
+  `claude plugin update ai-editor@nextwork` itself, then asks you to type `/reload-plugins`. Before, it only
+  told you what to type, and one of those lines said `/plugin install` instead of `/plugin update`.
+
+## ai-editor 2.6.0 (2026-10-13)
+
+- Two new skills. `logo-pack` gets the official, brand-colour logo of every company, app and tool named in a
+  video, trims it, makes a transparent 512 px PNG beside the SVG, checks each one and shows them on one sheet;
+  the edit picks them up and shows logos named together side by side. `skill-improver` turns a finished
+  video's notes into one-line rules (with the reason and date) in the style or skill that made it, after you
+  say yes; it runs the review page's "Teach your style from this video", and for a style that runs your own
+  skill it writes into that skill's "Learned rules" with a short log.
+
+- `skill-maker` helps you make your own editing skill: a few questions, one run without a skill, three test
+  scenarios, a SKILL.md checked against the skill-authoring rules, a test in a fresh agent, then rounds of
+  fixes with you. The skill plugs into the editor (your edit's files, the review page, the safe zone) and can
+  run as a style (My styles > New style > Use your own skill).
+
+- Auto-updates. Setup, Settings > Updates and the README show how to turn them on: type /plugin, open
+  Marketplaces, pick nextwork, choose Enable auto-update.
+  The repo's `.claude/settings.json` sets `autoUpdate` on the nextwork marketplace.
+- Every video card has one layout, tall or wide: the picture on top (a tall video shows whole over a blurred
+  copy of itself), then the name, the details, the status and the button at full width along the bottom. The
+  buttons in a row line up. Done tiles and folders use the same picture area.
+- See all on Home opens Your videos or Styles instead of growing Home.
+- New folder sits next to New style on Styles and at the top of Your videos.
+- Archive a style from its ⋯ menu to take it off Styles, Home and Pick a style without deleting anything. An
+  Archived tab brings it back. Deleting a style moves it and its skill to the Trash.
+
+- Every page in the window ends with space under its last row, so the last card or line never sits on the
+  bottom edge of the window.
+- Card edits show real things, never a card of words on white. In the Card edit style (and your own
+  card-edit style) every card is a screenshot of the page or app named, framed round it to fill the band
+  above your head, a logo on its own white card, your photo or an animation. Cards come at the style's rate
+  (about one every 4 s) and tuck behind your head. New: a title pill at the top on the hook and the call to
+  action, a running numbered list, and a red X over a card that does not apply. The style page's card Look
+  dropdown is gone (the look belongs to the style), and Often now means 16 cards a minute.
+- Skill styles. A style can point at a Claude Code skill (`"skill": "<name>"` in its style.json, or New style >
+  Use your own skill). Its card says "Runs /<name>", its page shows the skill's description and the skills it
+  calls instead of the caption, zoom, cut, card and sound controls, and making a video cuts it as usual, then
+  runs that skill on the approved cut and puts its render on the review page. When the session doesn't have
+  the skill, the window says so and offers the generic edit with the style's numbers.
+
+## ai-editor 2.5.0, creator-teardown 2.7.0 (2026-10-13)
+
+- Making the edit is faster and asks less. While you review the cut, the visuals, the plan and the stills
+  sheet are made in the background (all free, on your computer), so approving the cut goes straight to the
+  sheet. The audience and the names in a video are no longer asked: the first answer is used and the review
+  page says which, and you change it by saying so. Where to render and whether to change the volume are
+  asked once and saved. Claude no longer asks what to show before the sheet: it picks the real page and the
+  sheet shows it.
+
+- The Making the edit card names the style ("the Card edit style"), never its folder id
+  ("@own-card-edit's style"). Steps made while you reviewed the cut show as done the moment you approve.
+
+- Plan again no longer crashes on minimal captions with no stroke and no box, which left the old plan in
+  place so a fix render changed nothing. A peak that is already in your take is a warning, not a fail
+  that sent the edit into a render it could not fix.
+
+- A Claude Code the editor opens allows only the editor's own commands (its scripts, ffmpeg, ffprobe,
+  npx remotion), so they no longer ask Allow. The README has the same rules for a Claude Code you start.
+
+- Style cards show their picture tall (4:5), centred on the face, and a wide frame whole over a blurred copy
+  of itself. New face frames come from the middle of the video, where its captions and cards are on screen.
+  A style's page lists what it was analysed from (each video opens in a new tab, and the creator's profile);
+  new analyses keep that list in references.json. Menus open above everything, so a tile next to them never
+  covers them, and cards no longer rebuild under the pointer while a video is being made.
+
+- A first run happens inside the window: Home shows three steps (Set up, Analyse a format, Make your first
+  video) with one Start setup, then setup's real steps and sizes, the two optional keys with the ElevenLabs
+  key settings beside them, Analyse a format with link rows, the analysis's real steps, the format ready to
+  rename, and a drop box for the first clip that goes straight to Pick a style with the new format picked.
+  A Getting started block in the sidebar follows the real state (1, 2, 3 of 3) and goes once the first cut
+  is ready. Wide folder tiles fit three across (four on a big screen).
+
+- Styles is one list: every style is yours, and each card says where it came from (Built by you, Learned
+  from your edits, From @creator) with its cut, zooms and captions as icon rows. Tabs filter it (All, Built
+  by you, From creators). New style opens Analyse a format (paste 3 to 6 videos edited the same way, from any
+  creators, or pick them from a profile's newest videos) or Build it yourself, which makes a new named style
+  of your own. You can have several of your own and make any one the default. A style being analysed shows
+  its real steps first in the list. A style's page shows it on your video with its captions, zooms, cut,
+  cards and sound as option tiles, saved as you go. Delete and reset ask in a dialog. Style folders sit in
+  the sidebar with the video folders. Pick a style has the same cards, the default first, and a Make it in
+  a new Claude chat button where a terminal can be opened.
+
+- The home window has a sidebar instead of the top header: cooked. and its pan, + New video, Home, Your videos
+  and My styles with counts, your video folders (drag a video onto one to move it, with Undo), the job being
+  made right now with its real progress, Settings and the light/dark switch. The panel button folds it into a
+  rail of icons with labels (remembered in this browser); under 1100 px wide it is always the rail. Video cards
+  show their state on a bar along the bottom: green and full with "Done. 2:14 long" and Open the editor, or
+  black and part-filled with the current step and See progress. Finished videos are tiles in one row height,
+  wide for 16:9 videos and tall for 9:16. Home, Your videos and Done show one row; See all opens the rest in
+  place. Settings has its keys, updates, videos folder and theme in two columns. Done green is now #16A34A
+  (#4ADE80 in dark).
+
+- Vertical videos keep everything inside the reels safe zone: x 60-940, y 250-1440 of the 1080x1920
+  frame, for every style. Cards, overlays, logos, captions and scene content no longer reach the top bar,
+  the like and share rail or the caption block. The band above the head is now 74% of the width (it was
+  92%) and starts at 13.1% down (it was 10%). Captions are at most 74% wide. `check.py plan` fails any card
+  outside the zone, cards behind the speaker included, and captions that are too wide. Wide videos are
+  unchanged. The x-height check on a sticker now measures it the way the renderer draws it (98% of its
+  box, capture padding trimmed), not the older smaller fit, so a readable sticker in the narrower band is
+  no longer refused.
+
+- A sample style ships with the editor: Card edit. It shows in My styles and on Pick a style for every user
+  under Sample styles, with no creator to copy first. Real image cards land 0.1 s before the word that names
+  them, about 14 a minute, in the band above the speaker's head and tucked behind a cutout of it (matte.py),
+  popping in from 54% in 0.23 s or on a hard cut, still while up, leaving on a cut. Captions are one white word
+  at a time in TikTok Sans. It edits through the same style-edit path as a copied creator, its settings change
+  on its style page like any other, and it cannot be deleted. A style.json can now ask for cards behind the
+  speaker itself (`"behind": true`). Fixed: a creator's measured entrance longer than the card's lead (about
+  0.17 s) hid the card for its whole life in the render.
+- The review page is laid out as the approved editor design. A collapsed rail on the left (the cooked. pan
+  tile, New, Home, Videos, Styles, a Making ring with the number of videos the home window is making,
+  Settings, the theme switch) links to the home window's views; with no home window running those items are
+  hidden. The top bar has "Your videos / name", the two stages (a finished stage ticks green) and Claude's
+  status. The player, transcript card, transport and timeline sit under one stage line; a wide video plays
+  across the top with its transcript under it. The notes panel is a plain 320 px column: notes with Edit and
+  Delete under the words, "Sent" once sent, fixed notes in green with Claude's reply, Claude's steps with
+  green ticks and a spinner, and Send and Approve stacked at the foot. While Claude works no button is
+  black: Stop is outlined. The last approve turns into a green "Approved". Done green is #16A34A
+  (#4ADE80 dark), with #15803D for small green text.
+- A creator shows their own profile picture. When their videos are listed, creator-teardown saves the
+  account picture as `creator-teardowns/<handle>/avatar.jpg`: YouTube's channel avatar from one
+  `yt-dlp -J` call, TikTok's from the profile page. It replaces the frame from their top video on the
+  style cards, Creators you copied, the style page and the copy's progress card (as soon as it is
+  saved). Instagram, private accounts and no network keep the video frame. No new tools or keys.
+- The editor is now called cooked. The home window, page titles, setup messages and docs use the
+  new name. Its logo is a pan with three lines of sizzle: in a small tile beside the name in the home
+  window header, as the browser tab icon of the home window and the review page, and at the top of the
+  README (`docs/logo.svg`). The repo moved to nextwork-projects/ai-video-editor-cooked (old links redirect), and the
+  install lines and update checks point there. Nothing to reinstall: the plugin is still `ai-editor`,
+  the commands, settings folder (`~/.ai-video-editor`) and library folder (`~/Movies/AI Editor`) stay the same.
+- Done is green in the home window, the same green as the review page: the ticks on finished steps and
+  videos, "Saved. The key works.", the done step numbers and the Ready to watch / Ready to review dot.
+  The current step, buttons and text stay black.
+
+- Folders for Your videos and My styles. A row of folder tiles sits under the heading: name, how many are
+  inside and two small pictures, then a dashed New folder tile (type the name, Enter saves, Esc cancels).
+  Click a folder to see only what is in it, with "‹ All videos" or "‹ All styles" to go back. Move a video or
+  a style in with ⋯ then Move to folder, or drag its card onto a folder tile; drag it onto the back link, or
+  pick Take out of, to move it back. A toast says where it went, with Undo. A folder's ⋯ has Rename and
+  Delete folder (what was in it goes back to All; nothing is deleted). Folders live in folders.json in the
+  editor's home. Home still shows everything.
+
+- Every video and style card has a ⋯ button on its picture, always showing, in Your videos (Now cards and Done
+  tiles), My styles, Pick a style and the Home shelves. Videos and clips get "Remove from this list" (off the
+  window, no file is touched) and "Move to Trash" (asks first). A creator's style gets "Delete style"; My style
+  gets "Reset to default style", which clears your feedback changes after asking. Change image and Remove image
+  moved into the same menu. The small Remove and Delete links are gone. A clip in Your videos can now be
+  removed from the list too. Create a new style is a "+ New style" button on the Copied from creators row that
+  opens the two choices in a window over the page (Esc, the X or a click outside closes it).
+- The editor is now called Cooked Editor. The home window, page titles, setup messages and docs use the
+  new name. The repo moved to nextwork-projects/ai-video-editor-cooked (old links redirect), and the
+- The editor is now called cooked. The home window, page titles, setup messages and docs use the
+  new name. Its logo is a pan with three lines of sizzle: in a small tile beside the name in the home
+  window header, as the browser tab icon of the home window and the review page, and at the top of the
+  README (`docs/logo.svg`). The repo moved to nextwork-projects/ai-video-editor-cooked (old links redirect), and the
+  install lines and update checks point there. Nothing to reinstall: the plugin is still `ai-editor`,
+  the commands, settings folder (`~/.ai-video-editor`) and library folder (`~/Movies/AI Editor`) stay the same.
+
+## ai-editor 2.4.1 (2026-10-13)
+- A creator shows their own profile picture. When their videos are listed, creator-teardown saves the
+  account picture as `creator-teardowns/<handle>/avatar.jpg`: YouTube's channel avatar from one
+  `yt-dlp -J` call, TikTok's from the profile page. It replaces the frame from their top video on the
+  style cards, Creators you copied, the style page and the copy's progress card (as soon as it is
+  saved). Instagram, private accounts and no network keep the video frame. No new tools or keys.
+
+- Scrolling holds on the home window and the review page. The home window redraws every 1.5 s, and each
+  redraw put every inner list (Your videos, My styles, a style's page, Settings) back at the top. Now a
+  redraw with nothing new leaves the page alone, and one with something new keeps every list where it
+  was. On the review page, after Send, each status line from Claude no longer pulls the notes list to
+  the bottom, and the transcript's follow-along now also waits 3 s after Page Up/Down, the arrow keys,
+  Home/End or a long scrollbar drag, not only after the wheel. The returning Home view is rebuilt as
+  shelves: a header with the brand, text tabs (Home, Your videos, My styles) and the live status,
+  Settings and theme on the right; then a drop box and the newest clips in one strip, 3 video cards (the
+  whole card opens the editor), My styles as image tiles and Creators you copied as a 2-column grid.
+  Nothing on Home scrolls from 1280x720 to 1920x1080: it shows fewer clips and styles when the window is
+  narrower. Tiles keep their width with a short library, leaving space on the right, and an empty
+  shelf says so in one line.
 
 - My style gets a name right away. When it is picked on Pick a style, or its page opens, before the user
   has named it, the name is a field already focused with a suggestion selected ("Like @<creator>" when

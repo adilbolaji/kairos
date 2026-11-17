@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Installs and checks everything the AI video editor needs on Mac, Windows or Linux (Python, ffmpeg, Node, git, the Python packages, the free transcription model and the Remotion renderer): on a first run it opens the editor's window first, then installs in the background. Then saves the user's style once. Also walks through the optional API keys (Gemini for reading a creator's look, ElevenLabs for verbatim transcripts), the optional CrisperWhisper model, cloud renders on Modal ($30 free credit a month), the GitHub CLI for free GitHub Actions renders and AWS Lambda. Use when the user says "set up the editor", "install ai-editor", "setup", "finish setup", "set up Modal", "cloud renders", "add my Gemini key", "add my ElevenLabs key", when they have just installed the plugin, or when another ai-editor or creator-teardown step fails because a tool is missing. Not for editing a video (that is start) and not for changing one edit preference (that is taste).
+description: Installs and checks everything cooked. needs on Mac, Windows or Linux (Python, ffmpeg, Node, git, the Python packages, the free transcription model and the Remotion renderer): on a first run it opens the editor's window first, then installs in the background. Then saves the user's style once. Also walks through the optional API keys (Gemini for reading a creator's look, ElevenLabs for verbatim transcripts), the optional CrisperWhisper model, cloud renders on Modal ($30 free credit a month), the GitHub CLI for free GitHub Actions renders and AWS Lambda. Use when the user says "set up the editor", "install ai-editor", "setup", "finish setup", "set up Modal", "cloud renders", "add my Gemini key", "add my ElevenLabs key", when they have just installed the plugin, or when another ai-editor or creator-teardown step fails because a tool is missing. Not for editing a video (that is start) and not for changing one edit preference (that is taste).
 license: MIT
 compatibility: Claude Code or any agent with a shell, on Mac, Windows or Linux. Installs Python 3.10+, ffmpeg 4.4+, Node 20+, git and the Remotion renderer; needs internet. Runs from the full ai-editor plugin folder.
 ---
@@ -110,6 +110,16 @@ Copies the renderer to `~/.ai-video-editor/remotion` and installs exactly its `p
 with `npm ci` (about 700 MB with Chrome's headless shell). This is the biggest download: say so
 first. A creator teardown can run meanwhile: it does not need the renderer. `npm missing`: install Node (step 2) first.
 
+Then the motion clip tools, for bespoke animations (the motion skill):
+
+```bash
+python3 "$U" motion
+```
+
+`npm install` of the pinned HyperFrames CLI and GSAP into `~/.ai-video-editor/motion` (about 120 MB, 10-60 s),
+and a headless Chrome for them (uses the installed Chrome, else downloads about 200 MB). Say the time first.
+Skipped: animations fall back to the template cards.
+
 Remotion is free for individuals and companies of up to 3 people. Bigger companies need a
 Remotion company licence (remotion.dev/license). Say this once.
 
@@ -156,16 +166,19 @@ Only to a user who skipped ElevenLabs and wants better cuts, offer CrisperWhispe
 
 ## 6. Cloud renders with Modal (offer it)
 
-Offer it once, in the question box: "Set up cloud renders with Modal? (about 5 minutes)" with
-**Later (Recommended)** first and **Set it up now** second. Also run it when the user picks Modal at
+Offer it once, in the question box: "Set up cloud renders with Modal? (one login in the browser)" with
+**Later (Recommended)** first and **Connect Modal** second. Also run it when the user picks Modal at
 render time and doctor shows `modal` as not ready. Follow `references/cloud.md` "Modal": what it
-is, what it costs, the card, then four checked steps.
+is, what it costs, the card, then one step (`setup.py modal-connect`, or Connect Modal in the window).
 
 ## 7. Check
 
 Run doctor again until it prints `Ready.` Skipped keys show as `--`; that is fine. Then
 `python3 "$U" install-launcher`: the `nextwork-editor` command opens the editor's window from any
-terminal (`uninstall-launcher` takes it off).
+terminal, with a listening Claude (`--window-only`: the window alone; `uninstall-launcher` takes it off).
+
+Then say this line once: "Turn on auto-updates: type /plugin, open Marketplaces, pick nextwork,
+choose Enable auto-update." Never write to their `~/.claude` files for them.
 
 ## 8. Your style (asked once)
 
@@ -178,7 +191,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/lib/ai_editor/profile.py" missing --style
 Ask those ids in the question box, at most four per call, using the wording, options and `set`
 commands in `${CLAUDE_PLUGIN_ROOT}/skills/start/references/intake.md` (the rows that are not
 per video), in its three style calls: what to copy (platform, creators, what to take, liked videos),
-what makes it yours (brand, own photos, avoid, captions), then sound, "Let graphics sit behind
+what makes it yours (brand, own photos, avoid, captions; a brand file goes on the home page's Brand page or
+through `lib/ai_editor/brandkit.py import <file>`, and a kit there answers brand), then sound, "Let graphics sit behind
 you?" and "Have a raw take and the version you posted? I can learn how you cut." Every question has
 a recommended first option. On yes to the last, run the taste skill's "Learn from a past edit".
 On "use the defaults" (or once the three calls are done), run `python3 "${CLAUDE_PLUGIN_ROOT}/lib/ai_editor/profile.py" defaults`:

@@ -93,7 +93,10 @@ def _save_names(d):
 
 def name(style_path=None):
     n = names().get(key(style_path), {}).get("skill")
-    return n or (MINE if style_path is None else f"edit-like-{slug(style_path)}"[:64].rstrip("-"))
+    if n or style_path is None:
+        return n or MINE
+    d = display(style_path)   # a sample style's own name ("Card edit" -> card-edit), else edit-like-<creator>
+    return re.sub(r"[^a-z0-9]+", "-", d.lower()).strip("-")[:40] if not d.startswith("@") else f"edit-like-{slug(style_path)}"[:64].rstrip("-")
 
 
 def display(style_path=None):
@@ -103,11 +106,63 @@ def display(style_path=None):
         return n
     if style_path is None:
         return "My style"
-    return "@" + re.sub(r"-mine$", "", Path(style_path).resolve().parent.name)
+    try:   # a sample style the plugin ships names itself
+        n = json.loads(Path(style_path).read_text(encoding="utf-8") or "{}").get("name")
+    except (OSError, ValueError):
+        n = None
+    return n or "@" + re.sub(r"-mine$", "", Path(style_path).resolve().parent.name)
 
 
 def use_for(style_path=None):
     return names().get(key(style_path), {}).get("use_for") or ""
+
+
+# The steps a style runs around its own edit, on or off per style (style-names.json "chain"): logo-pack before the
+# edit, and for a skill style the motion skill's clips handed to its skill (a settings style's motion is its
+# motion.amount setting instead).
+CHAIN = {"logos": True, "motion": False}
+
+
+def chain(style_path=None):
+    c = names().get(key(style_path), {}).get("chain") or {}
+    return {k: bool(c.get(k, v)) for k, v in CHAIN.items()}
+
+
+def set_chain(style_path, step, on):
+    if step not in CHAIN:
+        raise ValueError(f"step is one of {', '.join(CHAIN)}")
+    d = names()
+    e = d.get(key(style_path), {})
+    d[key(style_path)] = {**e, "chain": {**chain(style_path), step: bool(on)},
+                          "path": e.get("path") or (str(preferred(style_path)) if style_path else None)}
+    _save_names(d)
+    return chain(style_path)
+
+
+# Skills the user chained onto a style's "What runs": [{"skill", "at"}], "before" the edit (after the cut's approve)
+# or "after" (on the finished video, after the final approve), in the order added (style-names.json "skills").
+CHAIN_AT = ("before", "after")
+
+
+def chain_skills(style_path=None):
+    xs = names().get(key(style_path), {}).get("skills") or []
+    return [{"skill": x["skill"], "at": x.get("at") if x.get("at") in CHAIN_AT else "after"}
+            for x in xs if isinstance(x, dict) and isinstance(x.get("skill"), str) and x["skill"]]
+
+
+def set_chain_skill(style_path, skill, at=None):
+    """Add skill at "before" or "after" (moved there when already chained), or take it out with at=None."""
+    skill = str(skill or "").strip().lstrip("/")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9:_-]{0,63}", skill):
+        raise ValueError("not a skill name")
+    if at is not None and at not in CHAIN_AT:
+        raise ValueError(f"at is one of {', '.join(CHAIN_AT)}")
+    d = names()
+    e = d.get(key(style_path), {})
+    xs = [x for x in chain_skills(style_path) if x["skill"] != skill] + ([{"skill": skill, "at": at}] if at else [])
+    d[key(style_path)] = {**e, "skills": xs, "path": e.get("path") or (str(preferred(style_path)) if style_path else None)}
+    _save_names(d)
+    return xs
 
 
 def plugin_skill_names():
@@ -126,7 +181,7 @@ def rename(style_path, new):
     old = name(style_path)
     if sl != old and ((skills_dir() / sl).exists() or sl in plugin_skill_names()
                       or any(v.get("skill") == sl for v in names().values())):
-        raise ValueError(f"/{sl} is already a skill. Pick another name.")
+        raise ValueError(f"{new} is taken. Pick another name.")
     d = names()
     d[key(style_path)] = {**d.get(key(style_path), {}), "name": new, "skill": sl,
                           "path": str(preferred(style_path)) if style_path else None}
@@ -163,15 +218,19 @@ def rewrite_all():
         write(sp)
 
 
-def remove(style_path):
+def remove(style_path, rm=None):
     """A deleted style: its skill folder and its names entry go; the other skills stop naming it."""
     sk = skills_dir() / name(style_path)
     d = names()
     d.pop(key(style_path), None)
     _save_names(d)
-    if sk.is_dir() and sk.parent == skills_dir() and sk.name != MINE:
+    try:   # a skill style's own skill (style.json "skill") is the user's, never ours to delete
+        theirs = json.loads(Path(style_path).read_text(encoding="utf-8") or "{}").get("skill")
+    except (OSError, ValueError, TypeError):
+        theirs = None
+    if sk.is_dir() and sk.parent == skills_dir() and sk.name not in (MINE, theirs):
         import shutil
-        shutil.rmtree(sk)
+        (rm or shutil.rmtree)(sk)   # home.py passes its Trash
     rewrite_all()
     return sk
 
@@ -248,7 +307,7 @@ def copies(style):
 
 def learned(sc):
     """One bullet per rule of this scope, from rules.json (deduplicated there, as taste rules are)."""
-    rules = [r for r in taste.load_rules() if r["scope"] == sc] if taste.rules_path().exists() else []
+    rules = [r for r in taste.load_rules() if r["scope"] == sc and not r.get("off")] if taste.rules_path().exists() else []   # off: not followed
     lines = []
     for r in rules:
         setting = f" Setting: `{r['setting']} = {json.dumps(r['value'])}`." if r.get("setting") else ""
@@ -282,13 +341,18 @@ def body(style_path=None, fmt=None):
         mix = list((style.get("blend") or {}).get("weights") or [])
         who, said = (f"the {h} blend of " + " and ".join("@" + x for x in mix), h) if len(mix) > 1 else (f"@{h}'s style", "@" + h)
         one = style.get("format") if len(mix) <= 1 else None   # creator-teardown's format check: the one format it copies
-        desc = describe(sp, (f"{who}, copying their {one}" if one else f"{who}, measured from their videos")
-                        + (f" ({', '.join(p.split(' (')[0] for p in parts)})" if parts else ""),
-                        [f"edit my video like {said}", f"in {said}'s style", f"make it look like {h}'s videos"],
+        sample = style.get("sample")   # shipped with the plugin (presets/styles/), not measured from a creator
+        if sample:
+            said = style.get("name") or h
+            who, what, extra = f"the {said} sample style", f"the {said} sample style, for {one}", [f"the {said.lower()} style"]
+        else:
+            what = f"{who}, copying their {one}" if one else f"{who}, measured from their videos"
+            extra = [f"edit my video like {said}", f"in {said}'s style", f"make it look like {h}'s videos"]
+        desc = describe(sp, what + (f" ({', '.join(p.split(' (')[0] for p in parts)})" if parts else ""), extra,
                         "videos meant to look like that creator's, with the corrections given on this style")
-        h = said.lstrip("@") if len(mix) > 1 else h
-        head = (f"# Edit like {said}\n\nEdits the user's video in {who} (measured) with the ai-editor plugin.\n\n"
-                f"- Style: `{sp}` (measured by creator-teardown; never edit it by hand)\n"
+        h = said if sample else "@" + (said.lstrip("@") if len(mix) > 1 else h)
+        head = (f"# Edit like {said}\n\nEdits the user's video in {who} ({'ships with the plugin' if sample else 'measured'}) with the ai-editor plugin.\n\n"
+                f"- Style: `{sp}` ({'the plugin keeps it current' if sample else 'measured by creator-teardown'}; never edit it by hand)\n"
                 f"- Corrections: `{overrides_path(sp)}` (laid over the style; a re-study keeps them)\n"
                 + (f"- Format: their {one} (videos of other formats were left out)\n" if one else "")
                 + (f"- Copies: {'; '.join(parts)}\n" if parts else "")
@@ -300,11 +364,11 @@ def body(style_path=None, fmt=None):
                 "2. Then cut and style-edit as start says. plan.py and the cut lay the corrections over the style themselves.\n"
                 "   Cards come at this creator's rate, kinds and place (route.py marks the `want` lines); fix every `style:`\n"
                 "   line plan.py's style check prints before the stills.\n"
-                f"3. Review notes that are preferences: ask the scope with `This style (@{h}) (Recommended)` first, then\n"
+                f"3. Review notes that are preferences: ask the scope with `This style ({h}) (Recommended)` first, then\n"
                 "   `review.py edits/<name> learn --scope this-style ...`. They land in the section below.\n\n"
                 "Follow every rule in \"Learned from your feedback\". Where one disagrees with the user's general taste,\n"
                 "the rule here wins on this style.\n")
-        empty = f"Nothing yet. Notes saved at \"This style (@{h})\" land here."
+        empty = f"Nothing yet. Notes saved at \"This style ({h})\" land here."
     rules = learned(scope(style_path))
     front = f"---\nname: {name(style_path)}\ndescription: {desc}\n---\n\n"
     return front + head + "\n## Learned from your feedback\n\n" + ("\n".join(rules) if rules else empty) + "\n"
@@ -439,7 +503,7 @@ def demo():
         assert not quoted(desc("fast-cuts")) & quoted(desc("my-style"))
         set_use_for(sp, "talking-head reels about AI tools.")
         assert "Use for: talking-head reels about AI tools. Not for:" in desc("fast-cuts") and all(len(desc(n)) <= 1024 for n in ("fast-cuts", "my-style"))
-        for bad, why in (("x", "at least 3"), ("../etc", "letters"), ("edit like other one", "already"), ("cut", "already")):
+        for bad, why in (("x", "at least 3"), ("../etc", "letters"), ("edit like other one", "is taken"), ("cut", "is taken")):
             try:   # too short, bad characters, another style's skill, a plugin skill
                 rename(sp, bad)
                 raise AssertionError(bad)
@@ -449,7 +513,7 @@ def demo():
             rename(sp2, "Fast cuts")
             raise AssertionError("clash accepted")
         except ValueError as e:
-            assert "already a skill" in str(e)
+            assert "is taken" in str(e)
         remove(sp2)
         assert not (d / "skills" / "edit-like-other-one").exists() and "other.one" not in names() and "other.one" not in desc("fast-cuts")
         # a temp taste folder keeps its skills beside it; a project with a .claude folder gets them there
