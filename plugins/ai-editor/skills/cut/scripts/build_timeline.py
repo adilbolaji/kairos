@@ -71,7 +71,9 @@ def run(cmd):
 def probe(src):
     rate = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                 "stream=r_frame_rate", "-of", "default=nw=1:nk=1", str(src)])
-    n, _, d = rate.partition("/")
+    # A DJI file has a stream group that repeats its video stream, so ffprobe prints the value
+    # twice ("24000/1001\n24000/1001"): take the first line.
+    n, _, d = rate.splitlines()[0].partition("/")
     fps = float(n) / float(d or 1)
     dur = float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                      "-of", "default=nw=1:nk=1", str(src)]))
@@ -80,6 +82,7 @@ def probe(src):
     # render.py for frames that do not exist ("span N: 179 frames, wanted 180").
     n = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
              "stream=nb_read_packets", "-of", "default=nw=1:nk=1", str(src)])
+    n = n.splitlines()[0].strip() if n else ""
     return fps, dur, int(n) if n.isdigit() else int(round(dur * fps))
 
 
