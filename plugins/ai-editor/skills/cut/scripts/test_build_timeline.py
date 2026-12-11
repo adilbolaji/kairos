@@ -225,7 +225,7 @@ def test_keep_ranges_survive_the_pause_trim():
 
 
 def test_beats_hold_the_pause_after_a_line():
-    """beats.json quotes the line before a joke's beat; that pause stays as said (up to BEAT_MAX_S), the rest is trimmed."""
+    """holds.json quotes the line before a joke's beat; that pause stays as said (up to BEAT_MAX_S), the rest is trimmed."""
     import json
     import tempfile
     ws = [{"text": "and", "start": 0.0, "end": 0.3, "type": "word"}, {"text": "then", "start": 0.3, "end": 0.6, "type": "word"},
@@ -234,20 +234,38 @@ def test_beats_hold_the_pause_after_a_line():
           {"text": "nothing.", "start": 5.0, "end": 5.4, "type": "word"}, {"text": "ok", "start": 8.0, "end": 8.3, "type": "word"}]
     with tempfile.TemporaryDirectory() as d:
         assert B.beat_ranges(d, ws) == []
-        (Path(d) / "beats.json").write_text(json.dumps([{"text": "and then nothing"}, {"text": "nothing", "from": 4}]), encoding="utf-8")
+        (Path(d) / "holds.json").write_text(json.dumps([{"text": "and then nothing"}, {"text": "nothing", "from": 4}]), encoding="utf-8")
         beats = B.beat_ranges(d, ws)
         assert beats == [(1.1, 2.0), (5.4, 5.4 + B.BEAT_MAX_S)], beats   # the whole 0.9 s beat; a 2.6 s gap held to 1.2 s
         cuts = B.merge(B.silence_cuts(ws, 0.15, 0.1, [(1.15, 1.95), (5.45, 7.95)]))
         got = B.carve(cuts, beats)
         assert not any(c["start"] < 1.95 and c["end"] > 1.15 for c in got), got    # the beat plays whole
         assert any(c["start"] >= 6.6 and c["end"] <= 8.0 for c in got), got         # past 1.2 s it is trimmed
-        (Path(d) / "beats.json").write_text(json.dumps([{"text": "nothing"}]), encoding="utf-8")
+        (Path(d) / "holds.json").write_text(json.dumps([{"text": "nothing"}]), encoding="utf-8")
         try:
             with contextlib.redirect_stderr(io.StringIO()):
                 B.beat_ranges(d, ws)
             raise AssertionError("an ambiguous beat")
         except SystemExit:
             pass
+
+
+def test_visual_beats_json_does_not_stop_the_build():
+    """style-edit's route.py writes edits/<name>/beats.json (visual beats: "i", "want", whole sentences). After
+    visual-prep had run, a changed cut's rebuild read it as held beats and stopped on "beat[n] ... no match".
+    The build reads holds.json; a beats.json counts only when it is the old cut shape."""
+    import json
+    import tempfile
+    ws = [{"text": "and", "start": 0.0, "end": 0.3, "type": "word"}, {"text": "then", "start": 0.3, "end": 0.6, "type": "word"},
+          {"text": "nothing.", "start": 0.7, "end": 1.1, "type": "word"}, {"text": "ok", "start": 3.0, "end": 3.3, "type": "word"}]
+    with tempfile.TemporaryDirectory() as d:
+        visual = [{"i": 0, "text": "a sentence that was cut since", "start": 0.0, "end": 1.1, "names": [], "want": True}]
+        (Path(d) / "beats.json").write_text(json.dumps(visual), encoding="utf-8")
+        assert B.beat_ranges(d, ws) == []                      # ignored: no ERROR, no exit
+        (Path(d) / "beats.json").write_text(json.dumps([{"text": "and then nothing"}]), encoding="utf-8")
+        assert B.beat_ranges(d, ws) == [(1.1, 1.1 + B.BEAT_MAX_S)]   # an old edit's cut beats still hold
+        (Path(d) / "holds.json").write_text(json.dumps([]), encoding="utf-8")
+        assert B.beat_ranges(d, ws) == []                      # holds.json wins over beats.json
 
 
 def test_zero_length_word_inside_a_cut_is_removed():

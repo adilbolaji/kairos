@@ -2,6 +2,9 @@
 
 What changed for every user, newest first.
 
+## Unreleased (kairos)
+- Changing a cut after its visuals were prepared no longer stops the rebuild with "beat[n] ... no match". The cut's held pauses and the styled edit's visual beats were both saved as `beats.json` in the edit folder, so the cut read the visual plan as pauses to keep. The cut's held pauses are now `holds.json`. An older edit's held pauses in `beats.json` still work, and the visual beats are ignored by the cut.
+
 ## ai-editor 2.7.52, creator-teardown 2.7.52 (2026-11-13)
 - A new video no longer lands on a Claude that is still working on another one. Before, a Claude in the middle of a render or a long round looked free after 15 minutes, so it took the next new video too and both projects clogged one session. Now anything written in an edit in the last hour counts as busy, and the new video gets a Claude of its own.
 

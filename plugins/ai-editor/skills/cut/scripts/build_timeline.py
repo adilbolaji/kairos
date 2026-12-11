@@ -8,8 +8,9 @@ Reads   <edit_dir>/words.raw.json   the transcript of the source
         <edit_dir>/lead.json        optional, one quoted range that plays first (an alternate
                                     hook recorded after the body; retakes.py hook writes it)
         <edit_dir>/keep.json        optional, [{"start": s, "end": e}] raw-take seconds no pause trim
-        <edit_dir>/beats.json       optional, [{"text": "<words before the beat>"}]: that pause is kept as said
                                     may remove (words or pauses the user put back on the review page)
+        <edit_dir>/holds.json       optional, [{"text": "<words before the beat>"}]: that pause is kept as said
+                                    (beats.json is style-edit's visual beats, route.py; never read here)
 Writes  <edit_dir>/decisions.json   kept spans in source seconds (docs/CONTRACTS.md)
         <edit_dir>/report.json      every cut with its kind, evidence and note
         <edit_dir>/words.json       the kept words re-timed onto cut.mp4's timeline
@@ -612,15 +613,32 @@ KEEP_PAD_S = 0.05   # room either side of a kept range, so its first and last wo
 BEAT_MAX_S = 1.2   # a held beat: the pause after a setup or a punchline, kept as said up to this long
 
 
-def beat_ranges(d, toks):
-    """beats.json (Claude's, quoted like spans.json) as keep ranges: the pause after each quoted line, from its last
-    word's end to the next word (at most BEAT_MAX_S). Exits listing every beat that does not resolve."""
+def hold_rows(d):
+    """The held beats Claude wrote: holds.json. An edit from before the rename may have them in beats.json, but that
+    name is also style-edit's visual beats (route.py: rows with "i" and "want", written once visual-prep runs), so a
+    beats.json is read only when no row looks like route.py's. A visual beats.json used to stop every rebuild of a
+    changed cut with "beat[n] ... no match"."""
+    f = Path(d) / "holds.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
     f = Path(d) / "beats.json"
     if not f.exists():
         return []
+    rows = json.loads(f.read_text(encoding="utf-8"))
+    if not isinstance(rows, list) or any(not isinstance(r, dict) or "i" in r or "want" in r for r in rows):
+        return []
+    return rows
+
+
+def beat_ranges(d, toks):
+    """holds.json (Claude's, quoted like spans.json) as keep ranges: the pause after each quoted line, from its last
+    word's end to the next word (at most BEAT_MAX_S). Exits listing every beat that does not resolve."""
+    rows = hold_rows(d)
+    if not rows:
+        return []
     out, errs = [], []
     words = [i for i, t in enumerate(toks) if t.get("type") == "word"]
-    for i, bt in enumerate(json.loads(f.read_text(encoding="utf-8"))):
+    for i, bt in enumerate(rows):
         text = str(bt.get("text", ""))
         hits = locate(text, toks)
         if "from" in bt:
@@ -783,7 +801,7 @@ def main():
         print(f"keep       {len(keeps)} range(s) from keep.json left in: "
               + ", ".join(f"{a:.2f}-{b:.2f}s" for a, b in keeps[:5]))
     if beats:
-        print(f"beats      {len(beats)} held from beats.json: " + ", ".join(f"{a:.2f}s +{b - a:.2f}s" for a, b in beats[:5]))
+        print(f"holds      {len(beats)} held from holds.json: " + ", ".join(f"{a:.2f}s +{b - a:.2f}s" for a, b in beats[:5]))
     if kept_words and allcuts and allcuts[-1]["end"] >= dur:   # let the last word ring out
         last = max(w["end"] for w in kept_words)
         allcuts[-1]["start"] = max(allcuts[-1]["start"], min(dur, last + END_TAIL_S))

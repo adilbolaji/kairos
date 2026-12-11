@@ -42,9 +42,9 @@ cut at reel speed reads as jumpy. The user's taste sets either one (`cut.max_pau
 
 - **A joke's beat.** The pause after a setup, before a punchline, after a punchline (the look at
   camera, the deadpan), or before a reaction is the joke. Cut it and the line dies. Quote the words
-  just before each one in `beats.json` (`shapes.md`) and that pause plays as said, up to 1.2 s. On a
+  just before each one in `holds.json` (`shapes.md`) and that pause plays as said, up to 1.2 s. On a
   wide take, read every bit of comedy, sarcasm, a callback or an aside for these before you build.
-- **Before a number or a reveal.** A short beat before a figure lets it land. Add it to `beats.json`.
+- **Before a number or a reveal.** A short beat before a figure lets it land. Add it to `holds.json`.
 - **Inside a spoken list.** Very tight pauses between list items make them run together.
 
 Very short function words ("so", "I", "you") right after a join need a little lead-in or they
