@@ -3,6 +3,7 @@
 What changed for every user, newest first.
 
 ## Unreleased (kairos)
+- The render estimate works on 23.976 fps footage (DJI cameras, many phones). Its 2 s speed test asked for 47.95 frames, which the renderer refuses, so `edit.py estimate` stopped with only "Node.js v24.20.0" as the reason.
 - Changing a cut after its visuals were prepared no longer stops the rebuild with "beat[n] ... no match". The cut's held pauses and the styled edit's visual beats were both saved as `beats.json` in the edit folder, so the cut read the visual plan as pauses to keep. The cut's held pauses are now `holds.json`. An older edit's held pauses in `beats.json` still work, and the visual beats are ignored by the cut.
 
 ## ai-editor 2.7.52, creator-teardown 2.7.52 (2026-11-13)
