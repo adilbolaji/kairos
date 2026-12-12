@@ -26,6 +26,26 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ENTRY = path.join(HERE, "src", "index.ts");
 const ID = "StyleEdit";
 const [cmd, ...args] = process.argv.slice(2);
+
+// Remotion leaves temp folders behind: a remotion-v<version>-assets* folder for every render and stills run (300 MB+,
+// a copy of the video and images; it never deletes them) and the webpack bundle of a run that crashed or was killed
+// (the exit hook in prepare never ran). On one Windows laptop a day of renders left 274 of them, 80 GB, the disk
+// filled, and renders failed with "Failed to fetch ... cut.mp4 ... disk space is low". Every run sweeps the ones
+// older than STALE_H first: no render runs that long, so a folder a running render is reading is never touched.
+const STALE_H = 3;
+function sweepTemp(dir = os.tmpdir(), now = Date.now()) {
+  let freed = 0;
+  for (const name of (() => { try { return fs.readdirSync(dir); } catch { return []; } })()) {
+    if (!/^remotion-(v[\d.]+-assets|webpack-bundle-)/.test(name)) continue;
+    const p = path.join(dir, name);
+    try {
+      if (now - fs.statSync(p).mtimeMs < STALE_H * 3600e3) continue;
+      fs.rmSync(p, { recursive: true, force: true }); freed++;
+    } catch {}   // in use (Windows locks it) or already gone
+  }
+  return freed;
+}
+sweepTemp();
 const readPlan = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 
 // Lambda sizing. New AWS accounts can run about 10 Lambdas at once, so split into at most 9.

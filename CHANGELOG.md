@@ -3,6 +3,7 @@
 What changed for every user, newest first.
 
 ## Unreleased (kairos)
+- Renders no longer fill the disk. The renderer left a temporary copy of the video and images (300 MB+) behind on every render and stills run, plus the whole bundle of any run that crashed or was stopped, and never deleted them. A day of renders left 80 GB, and renders then failed with "Failed to fetch ... cut.mp4 ... disk space is low". Each render now first removes the leftover folders more than 3 hours old.
 - The render estimate works on 23.976 fps footage (DJI cameras, many phones). Its 2 s speed test asked for 47.95 frames, which the renderer refuses, so `edit.py estimate` stopped with only "Node.js v24.20.0" as the reason.
 - Changing a cut after its visuals were prepared no longer stops the rebuild with "beat[n] ... no match". The cut's held pauses and the styled edit's visual beats were both saved as `beats.json` in the edit folder, so the cut read the visual plan as pauses to keep. The cut's held pauses are now `holds.json`. An older edit's held pauses in `beats.json` still work, and the visual beats are ignored by the cut.
 
