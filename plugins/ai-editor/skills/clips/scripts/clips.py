@@ -652,8 +652,13 @@ def demo():
         assert link_source(v, Path(td) / "a")[1] == "already there"
         def no(*_):
             raise OSError("cross-device link")
+        try:
+            os.symlink(v, Path(td) / "probe")
+            can = True
+        except OSError:   # Windows without Developer Mode or admin: the copy is right there
+            can = False
         dst, how = link_source(v, Path(td) / "b", link=no)
-        assert how == "symlink" and dst.is_symlink() and dst.read_bytes() == b"video", how
+        assert how == ("symlink" if can else "copy") and dst.is_symlink() == can and dst.read_bytes() == b"video", how
         dst, how = link_source(v, Path(td) / "c", link=no, symlink=no)
         assert how == "copy" and not dst.is_symlink() and dst.read_bytes() == b"video", how
     # an audio-only podcast: found like a video, and each clip is its audio over the podcast's own cover
