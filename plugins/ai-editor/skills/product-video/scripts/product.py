@@ -1105,7 +1105,7 @@ def cmd_music(d, url, start=None, end=None, rights=None, credit=None, cookies=No
             "section": [start, end], "date": datetime.date.today().isoformat(), "file": "audio/track.wav"}
     (d / "audio" / "music.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     (d / "audio" / "MUSIC-LICENSE.md").write_text(
-        f"# Music licence\n\n| field | value |\n|---|---|\n" + "".join(f"| {k} | {v} |\n" for k, v in info.items()) +
+        "# Music licence\n\n| field | value |\n|---|---|\n" + "".join(f"| {k} | {v} |\n" for k, v in info.items()) +
         "\nThe audio stays in this project folder; it is never bundled into any repo.\n", encoding="utf-8")
     print(json.dumps(info, indent=1))
     if rights == "unsure":

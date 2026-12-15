@@ -138,8 +138,6 @@ def main():
     if sys.argv[1:] == ["demo"]:
         return demo()
     import argparse
-    import cv2
-    import numpy as np
     ap = argparse.ArgumentParser()
     ap.add_argument("--update", action="store_true", help="overwrite tests/golden/<os>/ with this render")
     ap.add_argument("--out", help="keep the fresh stills and the diff images here")

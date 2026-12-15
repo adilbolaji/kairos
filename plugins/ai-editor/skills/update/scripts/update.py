@@ -237,7 +237,7 @@ def need_fork(repo):
         say_where(repo)
         sys.exit(2)
     if not up:
-        print(f"refused: no `upstream` remote. Ask the user, then run: update.py add-upstream")
+        print("refused: no `upstream` remote. Ask the user, then run: update.py add-upstream")
         sys.exit(2)
 
 

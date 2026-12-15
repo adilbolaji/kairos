@@ -600,7 +600,7 @@ def demo():
         sents = sentences(load_words(d / "words.raw.json"))
         assert len(sents) == len(plan), (len(sents), len(plan))
         assert not opens({"text": "Mm-hmm."}) and not closes({"text": "and it would know- ..."})
-        good = next(i for i, s in enumerate(sents) if s["text"].startswith("Why does"))
+        assert any(s["text"].startswith("Why does") for s in sents)
 
         code = candidates(d, lo=15, hi=40, style=style, names=["Acme"])
         assert code == 0

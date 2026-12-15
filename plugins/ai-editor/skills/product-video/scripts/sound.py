@@ -431,7 +431,6 @@ def compose(mood, length, end_at=None, cuts=(), seed=0, sections=None):
     if m["air"]:
         air = spectral(noise(n, seed + 9), band(5000, 12000))[:n] * 0.004 * m["air"] * 50
         bed += np.stack([air, np.roll(air, 900)])
-    root_end = m["root"]
     tail = n - i_end
     if m["end"] == "button":
         bed[:, i_end:] = 0

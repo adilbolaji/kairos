@@ -14,7 +14,6 @@ read: it belongs to whatever project Claude Code started in. Lines for other key
 or an old TYPESAFE_API_KEY) are kept as they are and never read here.
 """
 import contextlib
-import json
 import os
 import threading
 import time

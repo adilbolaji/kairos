@@ -5215,7 +5215,6 @@ def learn_job(folder, cli=None):
 def style_label(folder):
     """What the learn panel calls the style the edit used: its name on the home page, else My style."""
     try:
-        from ai_editor import styleskill
         return shown_style(edit_style(folder))
     except Exception:
         return "My style"
@@ -7040,7 +7039,7 @@ def demo():
     assert out.startswith("APPROVE: demo the edit, round 1, 5 notes.") and f"also wide: {folder / 'review' / 'v-edit1-wide.mp4'}" in out, out
     assert f"assets: {folder / 'assets.json'} (1 video, image or link the user added." in out, out
     assert f"#{c4['id']} 0:01.0 (1.0s) [all videos]: on all of them" in out, out
-    assert f": wait for it! [add text: outline]" in out and f"texts: {folder / 'texts.json'} (1 on-screen text the user typed" in out, out
+    assert ": wait for it! [add text: outline]" in out and f"texts: {folder / 'texts.json'} (1 on-screen text the user typed" in out, out
     assert load(folder / "texts.json")["items"] == [{"id": f"edit1-{c6['id']}", "text": "wait for it!", "style": "outline", "x_pct": 40.0,
                                                        "y_pct": 30.0, "size_pct": TEXT_SIZE, "start": 2.5, "end": 6.0}]
     assert f"#{c3['id']} 0:05.1 (5.1s) [wide] [card 0 image 'later']: louder here" in out, out

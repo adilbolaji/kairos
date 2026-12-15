@@ -298,13 +298,15 @@ def main():
     if ctx_fn(net_a) != ctx_fn(net_b) or "FIX = " not in net_b.read_text(encoding="utf-8"):
         errors.append(f"{net_b}: context() differs from {net_a}; copy it across")
 
+    def size(f):   # as committed: a Windows checkout's CRLF line endings don't count
+        return len(f.read_bytes().replace(b"\r\n", b"\n"))
     for name, budget in READ_BUDGET.items():
         files = required_reads(ROOT / "plugins/ai-editor/skills" / name / "SKILL.md")
         missing = [str(f) for f in files if not f.exists()]
-        total = sum(f.stat().st_size for f in files if f.exists())
+        total = sum(size(f) for f in files if f.exists())
         if missing or total > budget:
             errors.append(f"{name}: required reads {total} bytes (budget {budget}): "
-                          + ", ".join(f"{f.name} {f.stat().st_size}" if f.exists() else f"{f} missing" for f in files))
+                          + ", ".join(f"{f.name} {size(f)}" if f.exists() else f"{f} missing" for f in files))
 
     for py in sorted(ROOT.glob("plugins/**/*.py")) + sorted(ROOT.glob("tests/*.py")):
         if "node_modules" in py.parts:

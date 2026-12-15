@@ -26,7 +26,6 @@ taste.load_json() lays it over taste.json, so: measured style.json < taste.json 
 < style.overrides.json (this style) < this-video settings. The narrower, later correction wins.
 Stdlib only.
 """
-import datetime
 import json
 import os
 import re
@@ -45,7 +44,6 @@ FORMAT_LINE = re.compile(r"Script format: the `([^`]+)` skill")
 
 def _scratch(p):
     """True for a folder inside the system temp dir (a test or scratch AI_EDITOR_HOME)."""
-    import tempfile
     try:
         r = Path(p).resolve()
     except OSError:
@@ -419,7 +417,6 @@ def learn(style_path, section, rule, setting=None, value=None, edit=None, source
 
 
 def demo():
-    import tempfile
     assert _scratch(Path(tempfile.gettempdir()) / "x") and not _scratch(Path.home() / ".ai-video-editor")
     old = os.environ.get("AI_EDITOR_SKILLS"), taste.HOME
     with tempfile.TemporaryDirectory() as d:

@@ -347,7 +347,6 @@ def build(d, story, aspect="16:9", fps=60, variant="linear", pace=1.0):
         if autos and autos[-1]["from"] == 0 and sum(abs(a.get("dy", 0)) for a in autos) > 0.8 * f["viewport"][1]:
             f["_start"] = autos[0]["to"]
     dsf = min(f["dsf"] for f in flows.values())
-    vw = next(iter(flows.values()))["viewport"][0]
     wmin = W / dsf                       # never upscale a capture past 1.0 (3x captures: a third of the frame)
 
     # ---- canvas: one plate per page, left to right; a flow that starts where the last ended reuses its plate
@@ -395,7 +394,6 @@ def build(d, story, aspect="16:9", fps=60, variant="linear", pace=1.0):
     t = 0.0
     shown = set()
     cur = None                      # cursor position (canvas px)
-    plate_of_view = None
 
     def layer(fid, state, t0, kind, dur=0.0, **kw):
         p, r = at(fid, state)

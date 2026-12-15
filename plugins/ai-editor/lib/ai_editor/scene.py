@@ -889,7 +889,7 @@ def from_video(edit, video, gone=(), texts=(), sounds=(), library=None):
     if needs_proxy(S.sc["assets"][aid], W, H):
         S.sc["assets"][aid]["proxy"] = f".scene/{aid}.mp4"
     tr = S.track("Video", "visual", magnet=True)
-    t, at = 0.0, 0.0
+    t, at, prev = 0.0, 0.0, 0.0
     for a, b in [*sorted(gone), (end, end)]:
         if a - at > EPS:
             it = {"type": "video", "asset": aid, "start": round(t, 6), "end": round(t + a - at, 6), "in": round(at, 6), "x": W / 2, "y": H / 2,

@@ -29,7 +29,6 @@ Exit codes: 0 all gates pass - 1 a gate failed - 2 usage
 
 Thresholds live in references/clip-brief-card.md. Change one here, change it there.
 """
-import os
 import re
 import subprocess
 import sys

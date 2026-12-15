@@ -802,7 +802,6 @@ def run(edit, plan, video, plan_path, style=None, cuts=(), brand=None):
     wrapped = []
     series = {i: {"area": [], "bbox": [], "d": [], "prev": None} for i in range(len(cards))}
     small_r, small_b, kept, caps = [], [], {}, []
-    prev_r = prev_b = None
     cut, cut_next = None, next(behind, None)
     for n, frame in enumerate(stream(video, "null", W, H, fps)):
         t = n / fps

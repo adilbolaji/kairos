@@ -45,7 +45,6 @@ import argparse
 import hashlib
 import json
 import os
-import shutil
 import time
 import re
 import subprocess

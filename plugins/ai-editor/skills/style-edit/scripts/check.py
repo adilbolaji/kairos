@@ -33,7 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-from plan import GAP_S, MIN_SHOW_S, QUIET_HOLD_S, card_gaps, INK_MIN_W, OVERLAY_EDGE, READ_XH, SAFE, capture_xh, explain_ink, clean, cut_lines, cut_points, head_during, overlay_led, small_lines, sticker_crop, words_only  # noqa: E402
+from plan import GAP_S, MIN_SHOW_S, QUIET_HOLD_S, card_gaps, INK_MIN_W, OVERLAY_EDGE, READ_XH, SAFE, capture_xh, explain_ink, cut_lines, cut_points, head_during, overlay_led, small_lines, sticker_crop, words_only  # noqa: E402
 
 CENTRE_PLAN = 1.5      # % of the width a vertical card's box centre may sit off 50
 CENTRE_INK = 2.0       # % of the width a card's drawn content may sit off centre
@@ -855,7 +855,6 @@ def demo():
     assert "a video_card" in user_assets(ue, bare)[0]["fix"]
     assert user_assets(ue, {"cards": [{"anim": {"type": "video_card", "props": {"src": "images/asset-vid1.mov"}}}]}) == []
     face = {"step_s": 0.5, "heads": [{"t": t / 2, "box": [30, 32, 40, 24]} for t in range(20)]}
-    words = [{"text": "a", "start": 0.0, "end": 0.3, "type": "word"}]
     plan = {"width": 1080, "height": 1920, "fps": 30, "durationInFrames": 600, "zooms": [],
             "captions": {"style": {"y_pct": 68, "width_pct": 74}, "chunks": [
                 {"text": "ok", "start": 0.0, "end": 0.5, "words": [{"text": "ok", "start": 0.0, "end": 0.3}]},
@@ -876,7 +875,7 @@ def demo():
     assert not any(f["level"] == "FAIL" and "'s'" in f["what"] for f in check_plan(scene, face))
     got = check_plan(plan, face)
     has = lambda lvl, word, s: any(f["level"] == lvl and s in f["what"] and f"'{word}'" in f["what"] for f in got)
-    assert not any(f"'a'" in f["what"] for f in got if f["level"] == "FAIL"), got   # clean card passes
+    assert not any("'a'" in f["what"] for f in got if f["level"] == "FAIL"), got   # clean card passes
     assert has("FAIL", "b", "centre at 38") and has("FAIL", "b", "under the app's UI"), got
     assert has("FAIL", "c", "covers the head"), got
     # a behind card may reach the head, but needs its cutout

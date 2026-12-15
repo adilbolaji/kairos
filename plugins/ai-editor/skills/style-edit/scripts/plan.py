@@ -2926,7 +2926,7 @@ def contrast_summary(changed, chunks, worst=3):
     same = sum(1 for _, _, got in changed if got == -1)
     return (f"captions: {len(changed)} of {len(chunks)} pages treated for contrast ("
             + ", ".join(f"{n} {t}" for t, n in sorted(by.items(), key=lambda kv: -kv[1])) + ")"
-            + (f"; lowest reached: " + ", ".join(f"{got}:1 '{chunks[i]['text']}' at {chunks[i]['start']:.1f} s"
+            + ("; lowest reached: " + ", ".join(f"{got}:1 '{chunks[i]['text']}' at {chunks[i]['start']:.1f} s"
                                                  for got, i in low) if low else "")
             + (f"; {late} from the last render check" if late else "")
             + (f"; {same} only so every page has the same treatment" if same else ""))
@@ -3894,7 +3894,7 @@ def main():
     # The user's own settings (taste skill) win over the creator's measured style; corrections saved on this
     # style (its style.overrides.json) win over the every-video ones (taste.load_json, styleskill.py).
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-    from ai_editor import taste, profile, review
+    from ai_editor import profile, review
     review.step(edit_dir, "plan")   # the review page's "Making the edit" bar, when it waits on this edit
     prof = profile.load()   # the start skill's answers: brand kit, what to avoid, sound
     sp = Path(a.style)

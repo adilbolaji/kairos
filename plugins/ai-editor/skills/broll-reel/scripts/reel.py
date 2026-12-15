@@ -23,7 +23,6 @@ build: each pick cut to its shot, filled to 1080x1920, joined, the reel's sound 
 import difflib
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
