@@ -27,6 +27,7 @@ import os
 import re
 import shutil
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -198,7 +199,12 @@ def remove(edit, i):
     if 0 <= i < len(items):
         x = items.pop(i)
         if x.get("src"):
-            (Path(edit) / x["src"]).unlink(missing_ok=True)
+            for _ in range(20):   # Windows refuses to delete a file the page is still loading
+                try:
+                    (Path(edit) / x["src"]).unlink(missing_ok=True)
+                    break
+                except PermissionError:
+                    time.sleep(0.05)   # still held after 1 s: off the list anyway, the file stays
     return _save(edit, items)
 
 

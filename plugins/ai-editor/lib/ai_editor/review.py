@@ -6155,6 +6155,16 @@ def demo_teach(folder, tmp, get, post, c3, tsk):
                     f"subprocess.run([sys.executable, {str(Path(__file__).resolve())!r}, {str(folder)!r}, 'learn', '--propose', "
                     f"json.dumps([{{'rule': 'Shorter hooks', 'section': 'cut'}}])], check=True, stdout=subprocess.DEVNULL)\n", encoding="utf-8")
     fake.chmod(0o755)
+    if os.name == "nt":   # Windows runs no #! script, and a .cmd cuts the prompt at its first line: pip's launcher makes it an .exe
+        import io
+        import zipfile
+        import pip
+        z = io.BytesIO()
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("__main__.py", fake.read_text(encoding="utf-8").split("\n", 1)[1])
+        fake = fake.with_suffix(".exe")
+        fake.write_bytes((Path(pip.__file__).parent / "_vendor" / "distlib" / "t64.exe").read_bytes()
+                         + f'#!"{sys.executable}"\n'.encode() + z.getvalue())
     reading = lambda **k: update(rj, lambda d: d["learn"].update(state="reading", rules=[], job=None, why=None, **k))
     reading()
     learn_job(folder, cli=str(fake))
@@ -6200,6 +6210,7 @@ def demo_sessions(tmp, opened, typed):
     """Which Claude gets the notes: claude.last, desktop sessions listening in the background, one listener at a time."""
     keys = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_HOST_SESSION_ID")
     env0 = {k: os.environ.get(k) for k in keys}
+    pa = pb = None
 
     def as_(sid, ep, host=""):
         os.environ.update(CLAUDE_CODE_SESSION_ID=sid, CLAUDE_CODE_ENTRYPOINT=ep, CLAUDE_CODE_HOST_SESSION_ID=host)
@@ -6246,7 +6257,7 @@ def demo_sessions(tmp, opened, typed):
         envd = lambda sid, host: {**os.environ, **E(sid, "claude-desktop", host)}
         pa = subprocess.Popen(me, env=envd("d-1", "local_aaaaaaaa11"), stdout=subprocess.PIPE, text=True)
         for _ in range(100):
-            if listener(df).get("pid") == pa.pid:
+            if listener(df).get("session") == "d-1":   # not pa.pid: a Windows venv's python.exe starts the real Python as a child
                 break
             time.sleep(0.05)
         st = claude_state(df)
@@ -6255,12 +6266,15 @@ def demo_sessions(tmp, opened, typed):
         pb = subprocess.Popen(me, env=envd("d-2", "local_bbbbbbbb22"), stdout=subprocess.PIPE, text=True)
         out_a = pa.communicate(timeout=10)[0]
         assert "STOPPED LISTENING" in out_a and "DESKTOP" not in out_a, out_a
-        assert listener(df).get("pid") == pb.pid and claude_state(df)["name"] == "bbbbbbbb"
+        assert listener(df).get("session") == "d-2" and claude_state(df)["name"] == "bbbbbbbb"
         update(rj, lambda d: d["events"].append({"type": "send", "stage": "cut", "round": 1, "handled": False}))
         out_b = pb.communicate(timeout=10)[0]
         assert out_b.startswith("SEND: desk") and "DESKTOP:" in out_b and "run_in_background" in out_b, out_b
         assert not listening(df) and load(rj)["claude"]["last"]["session"] == "d-2", "the newest wait got the notes"
     finally:
+        for p in (pa, pb):   # a failed check leaves no `wait` running
+            if p and p.poll() is None:
+                p.kill()
         for k, v in env0.items():
             os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
@@ -6271,6 +6285,8 @@ def demo():
     import tempfile
     tmp = Path(tempfile.mkdtemp(prefix="review_demo_"))
     os.environ["AI_EDITOR_HOME"] = str(tmp / "home")   # start records the folder in the library index there
+    os.environ["AI_EDITOR_LIBRARY"] = str(tmp / "library")   # never the user's own: its edits are counted, exports land in it
+    globals()["BAKE_WAIT_S"] = 3600   # a change on the page starts no real render here (it outlived the demo); bake() is called directly
     os.environ.setdefault("AI_EDITOR_CLAUDE", shutil.which("true") or "true")   # a learn job never runs the real Claude Code here
     demo_timings(tmp)
     demo_learn_edits(tmp)
