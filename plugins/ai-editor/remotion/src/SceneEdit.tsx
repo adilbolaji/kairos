@@ -25,6 +25,8 @@ export type Item = {
   box?: Box | null; outline?: { color: string; width: number } | null; fill?: string; stroke?: { color: string; width: number } | null;
   words?: { w: string; start: number; end: number; p?: number; emph?: boolean; big?: number }[]; style?: CaptionStyle;
   pages?: { start: number; end: number; treat?: Chunk["treat"]; treat_color?: string; face?: "light"; lines?: number }[];
+  /** Frosted glass: what is behind the box, blurred by this many px (a shape with a see-through fill). */
+  backdrop?: { blur?: number; saturate?: number; brightness?: number } | null;
   motion?: string; card?: Card; look?: Record<string, unknown>;
 };
 export type Track = { id: string; kind: "visual" | "audio" | "captions"; name?: string; hidden?: boolean; muted?: boolean; locked?: boolean;
@@ -53,15 +55,16 @@ const live = () => !getRemotionEnvironment().isRendering;
 const placed = (it: Item, lt: number, W: number, H: number) => {
   const k = (p: string, v: number) => (it.keys?.[p]?.length ? keyAt(it.keys[p], lt) : v);
   const s = k("scale", 1);
-  let o = k("opacity", it.opacity ?? 1), sc = 1, ty = 0;
+  let o = k("opacity", it.opacity ?? 1), sc = 1, ty = 0, bl = 0;
   const a = it.anim, d = a?.dur ?? 0.3, len = it.end - it.start;
   const fx = (kind: string | undefined, p: number) => {
     if (kind === "fade") o *= p;
     else if (kind === "pop") { sc *= 0.86 + 0.14 * p; o *= Math.min(1, p * 2); }
+    else if (kind === "blur") { bl += (1 - p) * 22; sc *= 1 + (1 - p) * 0.05; o *= Math.min(1, p * 1.4); }
     else if (kind === "slide-up") { ty += (1 - p) * H * 0.05; o *= p; }
   };
   if (a) { fx(a.in, prog(lt, 0, d, "power3.out")); fx(a.out, 1 - prog(lt, len - d, d, "power1.in")); }
-  return { x: k("x", it.x ?? W / 2), y: k("y", it.y ?? H / 2), w: k("w", it.w ?? W), h: k("h", it.h ?? H), r: k("rotation", it.rotation ?? 0), s: s * sc, o, ty };
+  return { x: k("x", it.x ?? W / 2), y: k("y", it.y ?? H / 2), w: k("w", it.w ?? W), h: k("h", it.h ?? H), r: k("rotation", it.rotation ?? 0), s: s * sc, o, ty, bl };
 };
 
 /** A colour (#RRGGBB) at an opacity, as CSS. */
@@ -91,7 +94,9 @@ const Frame: React.FC<{ it: Item; a?: Asset; lt: number; W: number; H: number; c
   return (
     <div data-sc={it.id} style={{ position: "absolute", left: p.x - p.w / 2, top: p.y - p.h / 2, width: p.w, height: p.h, opacity: p.o,
       transform: `translateY(${p.ty}px) rotate(${p.r}deg) scale(${p.s})`, borderRadius: it.radius ?? 0, overflow: "hidden",
-      boxShadow: sh_ ? shadowCss(sh_) : undefined, background: it.type === "shape" ? it.fill : undefined }}>
+      boxShadow: sh_ ? shadowCss(sh_) : undefined, background: it.type === "shape" ? it.fill : undefined,
+      ...(p.bl > 0.05 ? { filter: `blur(${p.bl.toFixed(2)}px)` } : {}),
+      ...(it.backdrop ? { backdropFilter: `blur(${it.backdrop.blur ?? 30}px) saturate(${it.backdrop.saturate ?? 1.3}) brightness(${it.backdrop.brightness ?? 1})` } : {}) }}>
       {children(media)}
       {it.border || it.stroke ? <div style={{ position: "absolute", inset: 0, borderRadius: it.radius ?? 0,
         border: `${(it.border ?? it.stroke)!.width}px solid ${(it.border ?? it.stroke)!.color}` }} /> : null}
@@ -206,8 +211,8 @@ const TextItem: React.FC<{ it: Item; W: number; H: number }> = ({ it, W, H }) =>
   if (!family) return null;
   return (
     <div ref={ref} data-sc={it.id} style={{ position: "absolute", left: p.x, top: p.y, transform: `translate(-50%, -50%) translateY(${p.ty}px) rotate(${p.r}deg) scale(${p.s})`,
-      opacity: p.o, width: "max-content", maxWidth: p.w, textAlign: it.align ?? "center", whiteSpace: "pre-wrap", overflowWrap: "anywhere",
-      fontFamily: `${family}, "Apple Color Emoji", "Noto Color Emoji"`, fontWeight: it.weight ?? 700, fontSize: fs, lineHeight: lh,
+      opacity: p.o, ...(p.bl > 0.05 ? { filter: `blur(${p.bl.toFixed(2)}px)` } : {}), width: "max-content", maxWidth: p.w, textAlign: it.align ?? "center", whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+      fontFamily: `${family}, "Apple Color Emoji", "Noto Color Emoji"`, fontWeight: it.weight ?? 700, fontSize: fs, lineHeight: lh, fontVariantNumeric: "lining-nums",
       color: it.color ?? "#FFFFFF", ...(b?.block ? { background: rgba(b.color, b.opacity ?? 1), padding: `${pad[1]}px ${pad[0]}px`, borderRadius: b.radius ?? 0 } : {}),
       ...(lines ? { padding: `${pad[1]}px ${pad[0]}px`, boxSizing: "border-box" } : {}) }}>
       {lines && shape ? <svg width={shape.w} height={shape.h} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>

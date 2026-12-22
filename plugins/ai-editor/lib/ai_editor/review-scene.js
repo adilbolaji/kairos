@@ -69,9 +69,9 @@ body.scene #hits,body.scene #tlayer,body.scene #tedit,body.scene #clayer,body.sc
 .scap{display:grid;place-items:center;width:52px;height:34px;border-radius:6px;background:var(--panel);overflow:hidden}.scap b{font-size:13px;font-weight:700;color:var(--strong)}
 .sctile:hover .sca-fade.in,.sctile.on .sca-fade.in{animation:scaFi 1.2s infinite}.sctile:hover .sca-fade.out,.sctile.on .sca-fade.out{animation:scaFi 1.2s infinite reverse}
 .sctile:hover .sca-pop.in,.sctile.on .sca-pop.in{animation:scaPop 1.2s infinite}.sctile:hover .sca-pop.out,.sctile.on .sca-pop.out{animation:scaPop 1.2s infinite reverse}
-.sctile:hover .sca-slide-up.in,.sctile.on .sca-slide-up.in{animation:scaUp 1.2s infinite}.sctile:hover .sca-slide-up.out,.sctile.on .sca-slide-up.out{animation:scaUp 1.2s infinite reverse}
+.sctile:hover .sca-blur.in,.sctile.on .sca-blur.in{animation:scaBlur 1.2s infinite}.sctile:hover .sca-blur.out,.sctile.on .sca-blur.out{animation:scaBlur 1.2s infinite reverse}.sctile:hover .sca-slide-up.in,.sctile.on .sca-slide-up.in{animation:scaUp 1.2s infinite}.sctile:hover .sca-slide-up.out,.sctile.on .sca-slide-up.out{animation:scaUp 1.2s infinite reverse}
 .sctile:hover .sca-cut,.sctile.on .sca-cut{animation:scaCut 1.2s steps(1) infinite}.sca-none{opacity:.35}
-@keyframes scaFi{0%{opacity:0}60%,100%{opacity:1}}@keyframes scaPop{0%{transform:scale(.3)}45%{transform:scale(1.15)}60%,100%{transform:scale(1)}}@keyframes scaUp{0%{transform:translateY(16px);opacity:0}60%,100%{transform:none;opacity:1}}@keyframes scaCut{0%{opacity:0}35%,100%{opacity:1}}
+@keyframes scaFi{0%{opacity:0}60%,100%{opacity:1}}@keyframes scaPop{0%{transform:scale(.3)}45%{transform:scale(1.15)}60%,100%{transform:scale(1)}}@keyframes scaBlur{0%{filter:blur(6px);opacity:0}60%,100%{filter:none;opacity:1}}@keyframes scaUp{0%{transform:translateY(16px);opacity:0}60%,100%{transform:none;opacity:1}}@keyframes scaCut{0%{opacity:0}35%,100%{opacity:1}}
 .scswr{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;height:32px;font-size:12px;color:var(--muted);cursor:pointer}
 .scswi{-webkit-appearance:none;appearance:none;position:relative;flex-shrink:0;width:28px;height:16px;margin:0;border-radius:8px;background:var(--track);cursor:pointer;transition:background .15s}
 .scswi::before{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--quiet);transition:transform .15s,background .15s}.scswi:checked{background:var(--ink)}.scswi:checked::before{transform:translateX(12px);background:var(--onink)}
@@ -434,7 +434,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sccuts')){$('scc
 // Audio | Animation | Speed, Audio | Speed), and in each tab a few visual controls: look tiles, fonts drawn in their font, colour
 // swatches, sliders with the number beside them, a keyframe diamond at the end of each animatable row. The rarer fields sit in
 // an Advanced fold and the timing in a Timing fold (the timeline is where timing is edited). Several picked: what they share.
-const SCAN=[['none','None'],['cut','Cut'],['fade','Fade'],['pop','Pop'],['slide-up','Slide up']],SCFONT=['TikTok Sans','Inter','Montserrat','Poppins','Bebas Neue','Georgia'];
+const SCAN=[['none','None'],['cut','Cut'],['fade','Fade'],['pop','Pop'],['slide-up','Slide up'],['blur','Blur in']],SCFONT=['TikTok Sans','Inter','Montserrat','Poppins','Bebas Neue','Georgia'];
 const KEYP=['x','y','scale','w','h','rotation','opacity'],SCEASE=[['linear','Linear'],['in','Ease in'],['out','Ease out'],['inout','Ease in and out'],['hold','Hold']];
 const SCSW=['#FFFFFF','#000000','#FFD60A','#FF3B30','#0A84FF','#34C759'];
 // every field an item has (the schema the panel draws from; several picked share a control only when all have its field)
