@@ -31,6 +31,8 @@ export type CaptionStyle = {
   effect?: string;
   /** Active word scale (1 = off). Default 1.08 for lift/pop, 1 otherwise. */
   active_scale?: number;
+  /** Colour of a soft neon glow round the word being said, on top of the caption's shadow. Default: none. */
+  active_glow?: string;
   /** Active word lift, % of the font size. Default 8 for lift. */
   active_lift?: number;
   /** Colour of words marked "emph": true (default highlight_color); they also draw one weight heavier.
@@ -121,6 +123,8 @@ export const CaptionLine: React.FC<{ style: CaptionStyle; chunk: Chunk; t: numbe
           // active word: springs up on its start, eases back as the next word starts
           const a = prog(t, w.start - 0.03, 0.22 * m.k, m.pop) * (1 - prog(t, next - 0.03, 0.2, "power2.out"));
           const sc = 1 + (activeScale - 1) * a;
+          const glow = style.active_glow && a > 0.01 ? [[0.1, 0.9], [0.3, 0.75], [0.65, 0.6]].map(([r, o]) =>
+            `0 0 ${size * r}px ${rgba(style.active_glow!, o * Math.min(1, a))}`).join(", ") : undefined;
           const fill = fx === "karaoke" ? Math.min(1, Math.max(0, (t - w.start) / Math.max(0.08, w.end - w.start))) : 0;
           const rev = fx === "reveal" ? prog(t, w.start - 0.04, 0.24 * m.k, m.enter) : 1;
           const op = fx === "karaoke" ? (said ? 1 : dimmed) : fx === "reveal" ? dimmed + (1 - dimmed) * rev : 1;
@@ -137,7 +141,7 @@ export const CaptionLine: React.FC<{ style: CaptionStyle; chunk: Chunk; t: numbe
                 margin: `0 ${(sc - 1) * 0.5 * size * Math.max(1, w.text.length * 0.5)}px`,
                 opacity: op, color: textColor ?? base, fontWeight: w.emph ? heavy : weight, fontSize: i === bi ? bigSize : undefined,
                 lineHeight: i === bi ? 1.0 : undefined, WebkitTextStroke: stroke, paintOrder: "stroke fill",
-                textShadow: shadow }}>
+                textShadow: [glow, shadow].filter(Boolean).join(", ") || undefined }}>
                 {pill ? <span style={{ position: "absolute", left: -size * 0.12, right: -size * 0.12,
                   top: size * 0.02, bottom: 0, background: hi, borderRadius: size * 0.16, transform: `scale(${0.6 + 0.4 * pillP})`, opacity: pillP, zIndex: -1 }} /> : null}
                 <span style={{ position: "relative", color: pill ? "#111" : undefined, WebkitTextStroke: pill ? "0px" : undefined }}>{w.text}</span>
