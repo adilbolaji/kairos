@@ -976,6 +976,16 @@ def stage(edit, sc, tag="render"):
             os.link(src.resolve(), pub / f)
         except OSError:
             shutil.copy2(src, pub / f)
+    # local copies of the Google fonts (fonts/<Family>-<weight>.woff2): look.tsx loads these first, so a render works when the
+    # renderer's browser cannot reach Google Fonts (a firewall or antivirus blocking it)
+    fonts = Path(os.environ.get("AI_EDITOR_HOME", Path.home() / ".ai-video-editor")) / "fonts"
+    if fonts.is_dir():
+        (pub / "fonts").mkdir(exist_ok=True)
+        for f in fonts.glob("*.woff2"):
+            try:
+                os.link(f.resolve(), pub / "fonts" / f.name)
+            except OSError:
+                shutil.copy2(f, pub / "fonts" / f.name)
     props["composition"] = "Scene"
     pf = e / ".scene" / f"{tag}.props.json"
     jsave(pf, props)

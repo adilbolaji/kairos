@@ -3,7 +3,7 @@
 // restrained editorial look: warm paper, near-black ink, one vermilion accent, a grotesk that does the
 // work and a serif for the odd italic word. Real logos and real images carry the visuals.
 import React, { useEffect, useState } from "react";
-import { cancelRender, continueRender, delayRender, useCurrentFrame } from "remotion";
+import { cancelRender, continueRender, delayRender, staticFile, useCurrentFrame } from "remotion";
 import { getAvailableFonts } from "@remotion/google-fonts";
 
 export type Look = {
@@ -109,14 +109,23 @@ export const loadFamily = (name: string | undefined, weights: number[]): Promise
   if (!cache.has(key)) {
     const fonts = getAvailableFonts();
     const entry = fonts.find((f) => f.fontFamily === name) ?? fonts.find((f) => f.fontFamily === FALLBACK)!;
-    cache.set(key, entry.load().then(async (font) => {
+    // local copies first (fonts/<Family>-<weight>.woff2, linked in by scene.stage): the same Google files, and no
+    // network, so a firewall blocking the renderer's browser cannot stall the render
+    const fam = entry.fontFamily, file = fam.replace(/\s+/g, "");
+    const near4 = (w: number) => [400, 500, 600, 700].reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a));
+    const local = () => Promise.all([...new Set(weights.map(near4))].map(async (w) => {
+      const face = new FontFace(fam, `url(${staticFile(`fonts/${file}-${w}.woff2`)}) format('woff2')`, { weight: String(w) });
+      document.fonts.add(await face.load());
+    })).then(() => `'${fam}', system-ui, sans-serif`);
+    const google = () => entry.load().then(async (font) => {
       const have = Object.keys(font.getInfo().fonts.normal ?? {}).map(Number);
       const near = (w: number) => (have.length ? have.reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a)) : w);
       const loaded = font.loadFont("normal", { weights: [...new Set(weights.map((w) => String(near(w))))], subsets: ["latin"] });
       await loaded.waitUntilDone();
       return `'${loaded.fontFamily}', system-ui, sans-serif`;
-    }).catch((e) => {
-      cancelRender(new Error(`font '${entry.fontFamily}' did not load: ${e?.message ?? e}`));
+    });
+    cache.set(key, local().catch(google).catch((e) => {
+      cancelRender(new Error(`font '${fam}' did not load: ${e?.message ?? e}`));
       throw e;
     }));
   }
