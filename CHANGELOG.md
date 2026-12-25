@@ -3,6 +3,12 @@
 What changed for every user, newest first.
 
 ## Unreleased (kairos)
+- New skill, layered-style: pictures and huge words behind the speaker's head, a dimmed room, and every spoken word in mixed big, italic and small type. It refuses to render if a spoken word is missing from the layout or a picture lands in a part you want kept clear.
+- When no style is picked for a vertical video, Claude asks which look you want and which extras (collage clips, trial drafts), and adds nothing you did not pick.
+- The shortcut Claude writes for a style that runs its own skill now starts that skill. It used to describe caption settings the skill does not use.
+- A graphics bank in the library, shared by every video: free pictures are found (4,600 public domain engravings first), cut out like paper and saved with their source and licence. Pictures that are not free for commercial use are refused.
+- New skill, collage-broll: one spoken line as a paper collage that builds itself, made on your computer for free.
+- Trial reels: three ready looks (closeup, inverse, notebook), made as quick drafts and only finished at full size once the main reel has results.
 - Renders no longer fill the disk. The renderer left a temporary copy of the video and images (300 MB+) behind on every render and stills run, plus the whole bundle of any run that crashed or was stopped, and never deleted them. A day of renders left 80 GB, and renders then failed with "Failed to fetch ... cut.mp4 ... disk space is low". Each render now first removes the leftover folders more than 3 hours old.
 - The render estimate works on 23.976 fps footage (DJI cameras, many phones). Its 2 s speed test asked for 47.95 frames, which the renderer refuses, so `edit.py estimate` stopped with only "Node.js v24.20.0" as the reason.
 - Changing a cut after its visuals were prepared no longer stops the rebuild with "beat[n] ... no match". The cut's held pauses and the styled edit's visual beats were both saved as `beats.json` in the edit folder, so the cut read the visual plan as pauses to keep. The cut's held pauses are now `holds.json`. An older edit's held pauses in `beats.json` still work, and the visual beats are ignored by the cut.

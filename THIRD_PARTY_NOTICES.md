@@ -139,3 +139,32 @@ drawn in one colour to match the page:
 - Python, FFmpeg, Node.js, Git, ElevenLabs, Google Gemini and Modal: SVG paths from Simple Icons
   16.34.0 (https://github.com/simple-icons/simple-icons, CC0 1.0). The marks remain the trademarks of
   their owners and are used only to name each service.
+
+## gbro-collage-broll (MIT)
+
+The collage-broll skill (`plugins/ai-editor/skills/collage-broll/`) follows the method of
+https://github.com/pyang5166/gbro-collage-broll, read at commit `a1a4ee2`: metaphor, then still, then motion, each approved;
+halftone cut-outs and coloured card on a flat ground; pieces that assemble by hand. The code and the wording are our own.
+MIT licence, reproduced in full:
+
+> MIT License
+>
+> Copyright (c) 2026 狗哥笔记
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.

@@ -102,6 +102,25 @@ python3 "$L/review.py" EDIT alt t1 --video EDIT-t1/render.mp4 --trial
 Put each version on the page as it lands, so the user can watch them side by side. Before the last one
 lands, look at every version's first 3 seconds together: two that look alike get changed again.
 
+## 3b. Three looks that need no style
+
+For versions far from the main edit, `scripts/trial.py` makes three finished looks from the take and its words:
+**closeup** (tight on the face, short lines of words, no pictures), **inverse** (mirrored, paper word blocks above the
+head) and **notebook** (a page on top that writes itself). `T="${CLAUDE_SKILL_DIR}/scripts/trial.py"`, `RUN="$L/run.py"`.
+
+```bash
+python3 "$RUN" "$T" new EDIT t1 closeup    # EDIT/trials/t1.json: hook, pieces, notes (format at the top of trial.py)
+python3 "$RUN" "$T" sheet EDIT t1
+python3 "$RUN" "$T" draft EDIT t1
+```
+
+- **Drafts only, until the main video has results.** Never run `final` before the user has seen how the main reel did
+  and names the trials to finish. Then `final` for those.
+- The hooks are the user's when their script has some. A hook filmed for a trial is its first piece.
+- **One slow push at most**, and a new framing only at a join. More zooms than that was the first thing cut.
+- Colour, unless the user asks for `mono`. `inverse` flips any writing in the room: check for it on the sheet.
+- They need the fonts in the graphics bank (layered-style, `references/scenes.md`).
+
 ## 4. Post (only the ones the user names)
 
 Ask which versions to post, then follow the post skill with `--trial`. Ask once, in one question box: the

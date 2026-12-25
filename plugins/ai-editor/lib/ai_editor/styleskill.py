@@ -366,6 +366,15 @@ def body(style_path=None, fmt=None):
                 "   `review.py edits/<name> learn --scope this-style ...`. They land in the section below.\n\n"
                 "Follow every rule in \"Learned from your feedback\". Where one disagrees with the user's general taste,\n"
                 "the rule here wins on this style.\n")
+        sk = style.get("skill")
+        if sk:   # a skill style: that skill makes the edit, so none of the settings above are what it looks like
+            desc = describe(sp, f"the {display(sp)} look, made by the {sk} skill", [], "videos the user wants in that look")
+            head = (f"# {display(sp)}\n\nThe {sk} skill makes this look; this file only starts it.\n\n"
+                    f"- Style: `{sp}` (names the skill)\n\n## Run\n\n"
+                    f"1. Run the ai-editor `start` skill on the user's video as a `skill={sk}` job: setup, blend and cut as usual,\n"
+                    f"   with `python3 \"$P\" style edits/<name> --from \"{sp}\"` at \"Blend the style\".\n"
+                    f"2. Its step 5 is `/{sk}`, not style-edit (start's `references/home.md`, Skill style).\n\n"
+                    "Follow every rule in \"Learned from your feedback\".\n")
         empty = f"Nothing yet. Notes saved at \"This style ({h})\" land here."
     rules = learned(scope(style_path))
     front = f"---\nname: {name(style_path)}\ndescription: {desc}\n---\n\n"
@@ -438,6 +447,9 @@ def demo():
         sp.write_text(json.dumps({**measured, "format": "talking-head videos with word captions"}), encoding="utf-8")
         t = write(sp).read_text(encoding="utf-8")
         assert "@some.creator's style, copying their talking-head videos with word captions" in t.split("\n")[2], t[:400]
+        sp.write_text(json.dumps({**measured, "skill": "ai-editor:layered-style"}), encoding="utf-8")   # a skill style starts its skill
+        t = write(sp).read_text(encoding="utf-8")
+        assert "Its step 5 is `/ai-editor:layered-style`, not style-edit" in t and "6.0% tall" not in t, t
         sp.write_text(json.dumps(measured), encoding="utf-8")
         # an edit made with it records the source; the overrides apply over the measured style
         ed = d / "edits" / "vid"

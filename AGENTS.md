@@ -26,6 +26,8 @@ Read a skill's `SKILL.md` in full before doing its task.
 | `product-video` | `plugins/ai-editor/skills/product-video/` | "make a launch video for <url>", "product video of my site", pastes a website |
 | `broll-reel` | `plugins/ai-editor/skills/broll-reel/` | a home page job with `mode=broll-reel`, "copy this reel with my b-roll" |
 | `trial-reels` | `plugins/ai-editor/skills/trial-reels/` | "make trial reels of this", "test other hooks", the Trial reels tab's Make, or `wait` prints TRIALS |
+| `layered-style` | `plugins/ai-editor/skills/layered-style/` | "layered style", "graphics behind my head", "big words behind me", "find graphics for this", the graphics bank |
+| `collage-broll` | `plugins/ai-editor/skills/collage-broll/` | "collage b-roll", "paper collage", "make b-roll for this line" |
 | `clips` | `plugins/ai-editor/skills/clips/` | "clip this video", "make shorts from my podcast", drops a long video or YouTube link |
 | `improve` | `plugins/ai-editor/skills/improve/` | maintainers: "improve the editor", "turn feedback into fixes", "process suggestions" |
 | `post` | `plugins/ai-editor/skills/post/` | "post it", "post to TikTok", "schedule the post", "connect my accounts" |

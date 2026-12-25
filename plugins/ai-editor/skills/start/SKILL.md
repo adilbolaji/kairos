@@ -70,7 +70,7 @@ Otherwise read `references/intake.md` and ask the printed ids in one question bo
 
 ## 3. Route
 
-Do each step in order, skipping what is already done. Read each skill's SKILL.md before its step.
+In order, skipping what is done. Read each SKILL.md before its step.
 
 1. **setup**, if any step fails because a tool is missing (`setup.py doctor` says `FIX`).
 2. **creator-teardown** in quick mode (its SKILL.md "Quick mode") for every profile creator without
@@ -88,10 +88,11 @@ Do each step in order, skipping what is already done. Read each skill's SKILL.md
    images go first, `avoid` is enforced by plan.py. Letterbox (wide take, title on top):
    cut `--max-pause 0.5`, `--layout letterbox`.
    `skill=<skill>` on the job: step 5 is that skill, not style-edit (`references/home.md`, Skill style).
+   No style picked: `references/looks.md`.
 
-Between steps say one line about what is next. Never ask the user to do a step the skill can do.
+Between steps say what is next in one line. Never ask the user to do a step the skill can do.
 
 ## 4. After
 
-The render is handed over on the review page (style-edit step 8). Corrections go to the taste skill; a change of brand, creators or platform goes back into the profile with
+The render is handed over on the review page (style-edit step 8). Corrections go to the taste skill; brand, creator or platform changes go in the profile with
 `python3 "$P" set ...`.
